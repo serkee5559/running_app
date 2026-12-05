@@ -22,8 +22,8 @@ class _RacesScreenState extends State<RacesScreen> {
   static const String _ratingPrefKey = 'user_race_ratings_v1';
 
   bool _onlyFavorites = false;
-  String _selectedRegion = '서울';
-  String _sortBy = '평점';
+  String _selectedRegion = '전체';
+  String _sortBy = '월별';
 
   final RaceRepository _repository = RaceRepository();
   List<Race> _races = kInitialRaces;
