@@ -1,0 +1,529 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/races_data.dart';
+import '../models/race.dart';
+import '../services/race_repository.dart';
+import '../widgets/common_widgets.dart';
+
+class RacesScreen extends StatefulWidget {
+  const RacesScreen({super.key});
+
+  @override
+  State<RacesScreen> createState() => _RacesScreenState();
+}
+
+class _RacesScreenState extends State<RacesScreen> {
+  static const Color _purpleDark = Color(0xFF7B4EC4);
+  static const Color _purpleLight = Color(0xFFA47EE5);
+  static const Color _badgeBg = Color(0xFFF3ECFC);
+  static const Color _titlePurple = Color(0xFF4A2587);
+  static const String _favPrefKey = 'favorite_races_v1';
+  static const String _ratingPrefKey = 'user_race_ratings_v1';
+
+  bool _onlyFavorites = false;
+  String _selectedRegion = '서울';
+  String _sortBy = '평점';
+
+  final RaceRepository _repository = RaceRepository();
+  List<Race> _races = kInitialRaces;
+  bool _isSyncing = false;
+  Set<String> _favoriteIds = {};
+  Map<String, double> _userRatings = {};
+
+  static const List<String> _sortOptions = ['평점', '월별', '이름순'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefs();
+    _loadInitialRaces();
+  }
+
+  Future<void> _loadInitialRaces() async {
+    final cached = await _repository.loadCachedOrInitial();
+    if (mounted) {
+      setState(() => _races = cached);
+    }
+    final (remote, synced) = await _repository.syncRemoteRaces();
+    if (synced && mounted) {
+      setState(() => _races = remote);
+    }
+  }
+
+  Future<void> _refreshRaces() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    final (remote, synced) = await _repository.syncRemoteRaces();
+    if (!mounted) return;
+    setState(() {
+      _races = remote;
+      _isSyncing = false;
+      _onlyFavorites = false;
+      _selectedRegion = '전체';
+      _sortBy = '평점';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          synced
+              ? '최신 대회 정보를 동기화했습니다.'
+              : '원격 URL 미설정 또는 오프라인 상태로 로컬 데이터를 표시합니다.',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final favs = prefs.getStringList(_favPrefKey) ?? [];
+    final ratingsRaw = prefs.getString(_ratingPrefKey);
+    Map<String, double> ratings = {};
+    if (ratingsRaw != null && ratingsRaw.isNotEmpty) {
+      final decoded = jsonDecode(ratingsRaw) as Map<String, dynamic>;
+      ratings = decoded.map((k, v) => MapEntry(k, (v as num).toDouble()));
+    }
+    if (mounted) {
+      setState(() {
+        _favoriteIds = favs.toSet();
+        _userRatings = ratings;
+      });
+    }
+  }
+
+  Future<void> _toggleFavorite(String raceId) async {
+    setState(() {
+      if (_favoriteIds.contains(raceId)) {
+        _favoriteIds.remove(raceId);
+      } else {
+        _favoriteIds.add(raceId);
+      }
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_favPrefKey, _favoriteIds.toList());
+  }
+
+  Future<void> _saveUserRating(String raceId, double rating) async {
+    setState(() {
+      _userRatings[raceId] = rating;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_ratingPrefKey, jsonEncode(_userRatings));
+  }
+
+  (double?, int) _effectiveRating(Race race) {
+    final userRating = _userRatings[race.id];
+    if (userRating == null) {
+      return (race.rating, race.reviewCount);
+    }
+    final baseCount = race.reviewCount;
+    final baseTotal = (race.rating ?? 0) * baseCount;
+    final newCount = baseCount + 1;
+    final newAvg = (baseTotal + userRating) / newCount;
+    return (newAvg, newCount);
+  }
+
+  List<Race> get _filteredRaces {
+    final list = _races.where((r) {
+      if (_onlyFavorites && !_favoriteIds.contains(r.id)) return false;
+      if (_selectedRegion != '전체' && r.region != _selectedRegion) return false;
+      return true;
+    }).toList();
+
+    if (_sortBy == '평점') {
+      list.sort((a, b) {
+        final monthCmp = a.month.compareTo(b.month);
+        if (monthCmp != 0) return monthCmp;
+        final ra = _effectiveRating(a).$1 ?? -1;
+        final rb = _effectiveRating(b).$1 ?? -1;
+        return rb.compareTo(ra);
+      });
+    } else if (_sortBy == '이름순') {
+      list.sort((a, b) => a.title.compareTo(b.title));
+    } else {
+      list.sort((a, b) => a.month.compareTo(b.month));
+    }
+    return list;
+  }
+
+  void _openRaceDetail(Race race) {
+    final (avg, count) = _effectiveRating(race);
+    double selectedRating = _userRatings[race.id] ?? 5.0;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          race.title,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: _titlePurple,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _badgeBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          avg != null
+                              ? '★ ${avg.toStringAsFixed(1)} ($count명)'
+                              : '평점 없음',
+                          style: const TextStyle(
+                            color: _purpleDark,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '일정: ${race.dateText}  |  지역: ${race.region}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF555555),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '종목: ${race.distances}',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF666666),
+                    ),
+                  ),
+                  if (race.description.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      race.description,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: Color(0xFF333333),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  const Text(
+                    '내 평점 남기기',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: List.generate(5, (i) {
+                      final starVal = (i + 1).toDouble();
+                      return IconButton(
+                        onPressed: () {
+                          setModalState(() => selectedRating = starVal);
+                        },
+                        icon: Icon(
+                          starVal <= selectedRating
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          color: _purpleDark,
+                          size: 32,
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        _saveUserRating(race.id, selectedRating);
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _purpleDark,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        '평점 저장',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final races = _filteredRaces;
+
+    // Group by month when sorted by month or rating
+    final Map<int, List<Race>> byMonth = {};
+    for (final r in races) {
+      byMonth.putIfAbsent(r.month, () => []).add(r);
+    }
+    final months = byMonth.keys.toList()..sort();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_purpleDark, _purpleLight],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: _purpleDark.withOpacity(0.25),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                InkWell(
+                  onTap: () => setState(() => _onlyFavorites = !_onlyFavorites),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.star,
+                          color: _onlyFavorites
+                              ? const Color(0xFFFFE066)
+                              : Colors.white.withOpacity(0.7),
+                          size: 26,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '나의 대회',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.9),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StyledDropdown<String>(
+                    value: _selectedRegion,
+                    items: kRaceRegions
+                        .map((reg) => DropdownMenuItem(
+                              value: reg,
+                              child: Text(reg),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _selectedRegion = v);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: StyledDropdown<String>(
+                    value: _sortBy,
+                    items: _sortOptions
+                        .map((s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _sortBy = v);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: _isSyncing ? null : _refreshRaces,
+                  icon: _isSyncing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.refresh, color: Colors.white),
+                  tooltip: '최신 대회 동기화',
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: races.isEmpty
+              ? const Center(
+                  child: Text(
+                    '조건에 맞는 대회가 없습니다.',
+                    style: TextStyle(color: Color(0xFF777777), fontSize: 15),
+                  ),
+                )
+              : ListView.builder(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: months.length,
+                  itemBuilder: (context, mIdx) {
+                    final month = months[mIdx];
+                    final monthRaces = byMonth[month]!;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14, bottom: 8),
+                          child: Text(
+                            '$month월',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1A1A1A),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1, color: Color(0xFFE6DCF5)),
+                        ...monthRaces.map((race) {
+                          final isFav = _favoriteIds.contains(race.id);
+                          final (avg, count) = _effectiveRating(race);
+                          return InkWell(
+                            onTap: () => _openRaceDetail(race),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: Color(0xFFEDE5FA),
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    onPressed: () => _toggleFavorite(race.id),
+                                    icon: Icon(
+                                      Icons.star,
+                                      color: isFav
+                                          ? const Color(0xFFF5B400)
+                                          : const Color(0xFFD0BBE9),
+                                      size: 24,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          race.title,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: _titlePurple,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          '${race.distances}  |  ${race.region}',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Color(0xFF9E7CC7),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    width: 66,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                      horizontal: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _badgeBg,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          avg != null
+                                              ? avg.toStringAsFixed(1)
+                                              : '없음',
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF8C62C9),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '$count명 참여',
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            color: Color(0xFFA788D4),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}

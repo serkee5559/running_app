@@ -1,0 +1,44 @@
+name: Scrape Running Races
+
+on:
+  schedule:
+    # 매일 한국 시간 새벽 4시 (UTC 19:00) 자동 실행
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-and-commit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Run race scraper
+        env:
+          RACE_SOURCE_URL: ${{ vars.RACE_SOURCE_URL }}
+        run: python scripts/scrape_races.py
+
+      - name: Commit and push updated races.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/races.json
+          if git diff --staged --quiet; then
+            echo "No changes in data/races.json"
+          else
+            git commit -m "chore: update races.json [skip ci]"
+            git push
+          fi
