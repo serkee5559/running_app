@@ -346,11 +346,13 @@ def merge_races(
     by_key: dict[str, dict[str, Any]] = {}
 
     for item in existing:
-        key = f"{item.get('month')}_{re.sub(r'\\s+', '', item.get('title', ''))}"
+        clean_title = re.sub(r"\s+", "", item.get("title", ""))
+        key = f"{item.get('month')}_{clean_title}"
         by_key[key] = item
 
     for item in scraped:
-        key = f"{item.get('month')}_{re.sub(r'\\s+', '', item.get('title', ''))}"
+        clean_title = re.sub(r"\s+", "", item.get("title", ""))
+        key = f"{item.get('month')}_{clean_title}"
         if key in by_key:
             prev = by_key[key]
             item["id"] = prev.get("id", item["id"])
