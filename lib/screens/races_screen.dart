@@ -171,7 +171,15 @@ class _RacesScreenState extends State<RacesScreen> {
 
   Future<void> _openOfficialWebsite(Race race) async {
     final target = race.url.trim();
-    if (target.isEmpty) return;
+    if (target.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('해당 대회의 공식 홈페이지 주소가 아직 수집되지 않았습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
     final uri = Uri.tryParse(target);
     if (uri == null) return;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -265,31 +273,37 @@ class _RacesScreenState extends State<RacesScreen> {
                       ),
                     ),
                   ],
-                  if (race.url.trim().isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openOfficialWebsite(race),
-                        icon: const Icon(Icons.open_in_new, size: 18),
-                        label: const Text(
-                          '공식 홈페이지 이동',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openOfficialWebsite(race),
+                      icon: const Icon(Icons.open_in_new, size: 18),
+                      label: Text(
+                        race.url.trim().isNotEmpty
+                            ? '공식 홈페이지 바로가기'
+                            : '공식 홈페이지 바로가기 (주소 미수집)',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _purpleDark,
-                          side: const BorderSide(color: _purpleDark),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: race.url.trim().isNotEmpty
+                            ? _purpleDark
+                            : const Color(0xFF888888),
+                        side: BorderSide(
+                          color: race.url.trim().isNotEmpty
+                              ? _purpleDark
+                              : const Color(0xFFCCCCCC),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: 18),
                   const Text(
                     '내 평점 남기기',

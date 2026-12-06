@@ -131,8 +131,11 @@ def extract_official_url_from_detail(detail_url: str, source_host: str) -> str:
             detail_url,
             headers={"User-Agent": "RunningInfoBot/1.0"},
             timeout=8,
+            allow_redirects=True,
         )
         resp.raise_for_status()
+        if is_valid_official_url(resp.url, source_host):
+            return resp.url
         if resp.encoding is None or resp.encoding.lower() == "iso-8859-1":
             resp.encoding = resp.apparent_encoding or "utf-8"
 
@@ -253,12 +256,12 @@ def parse_card_blocks(
     results: list[dict[str, Any]] = []
     source_host = urlparse(base_url).netloc.lower()
 
-    # 상세 링크 매핑 (제목 -> 상세 URL)
-    title_to_href: dict[str, str] = {}
+    # 상세 링크 목록 [(텍스트, URL)]
+    anchor_links: list[tuple[str, str]] = []
     for a in soup.find_all("a", href=True):
         txt = a.get_text(" ", strip=True)
         if len(txt) >= 3:
-            title_to_href[txt] = urljoin(base_url, a["href"].strip())
+            anchor_links.append((txt, urljoin(base_url, a["href"].strip())))
 
     lines = [line.strip() for line in soup.get_text("\n").splitlines() if line.strip()]
     i = 0
@@ -290,7 +293,11 @@ def parse_card_blocks(
 
         if title:
             official_url = ""
-            matched_href = title_to_href.get(title, "")
+            matched_href = ""
+            for txt, href in anchor_links:
+                if title in txt:
+                    matched_href = href
+                    break
             if matched_href:
                 if is_valid_official_url(matched_href, source_host):
                     official_url = matched_href
@@ -326,7 +333,7 @@ def fetch_remote_schedule(source_url: str) -> list[dict[str, Any]]:
         resp.encoding = resp.apparent_encoding or "utf-8"
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    detail_budget = [40]  # 실행 시간 보호를 위해 소스당 상세 페이지 최대 40건 조회
+    detail_budget = [120]  # 실행 시간 보호를 위해 소스당 상세 페이지 최대 40건 조회
     rows = parse_table_rows(soup, source_url, detail_budget)
     if rows:
         return rows
