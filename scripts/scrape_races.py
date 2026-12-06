@@ -541,6 +541,58 @@ def fill_missing_urls_via_search(races: list[dict[str, Any]], max_lookups: int =
     return filled
 
 
+
+def upload_to_firestore(races: list[dict[str, Any]]) -> None:
+    sa_raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    if not sa_raw:
+        print("[INFO] FIREBASE_SERVICE_ACCOUNT_JSON is not set. Skipping Firestore upload.")
+        return
+
+    try:
+        import firebase_admin
+        from firebase_admin import credentials, firestore
+
+        sa_info = json.loads(sa_raw)
+        if not firebase_admin._apps:
+            cred = credentials.Certificate(sa_info)
+            firebase_admin.initialize_app(cred)
+
+        db = firestore.client()
+        collection = db.collection("races")
+        now_iso = datetime.now(KST).isoformat()
+
+        batch = db.batch()
+        count = 0
+        for race in races:
+            doc_id = race.get("id") or make_race_id(int(race.get("month", 1)), race.get("title", ""))
+            doc_ref = collection.document(doc_id)
+            batch.set(
+                doc_ref,
+                {
+                    "id": doc_id,
+                    "title": race.get("title", ""),
+                    "month": int(race.get("month", 1)),
+                    "dateText": race.get("dateText", ""),
+                    "distances": race.get("distances", ""),
+                    "region": race.get("region", "기타"),
+                    "description": race.get("description", ""),
+                    "url": race.get("url", ""),
+                    "updatedAt": now_iso,
+                },
+                merge=True,
+            )
+            count += 1
+            if count % 400 == 0:
+                batch.commit()
+                batch = db.batch()
+
+        if count % 400 != 0:
+            batch.commit()
+        print(f"[INFO] Uploaded {count} races to Firebase Firestore (races collection)")
+    except Exception as exc:
+        print(f"[WARN] Failed to upload to Firestore: {exc}")
+
+
 def main() -> None:
     existing = load_existing_races()
     raw_urls = os.environ.get("RACE_SOURCE_URL", "").strip()
@@ -585,6 +637,7 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"[INFO] Saved {len(final_races)} races to {OUTPUT_PATH}")
+    upload_to_firestore(final_races)
 
 
 if __name__ == "__main__":

@@ -14,16 +14,18 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
   static const Color _ledYellow = Color(0xFFE8F000);
   static const Color _ledOff = Color(0xFF282A2E);
 
-  int _intPart = 15;
+  int _intPart = 0;
   int _decPart = 0;
+  bool _hasInput = false;
   bool _editingInt = true;
 
   double get _speedKmh => _intPart + (_decPart / 10.0);
 
   void _adjustSpeed(int deltaTenths) {
-    final currentTenths = _intPart * 10 + _decPart;
-    final nextTenths = (currentTenths + deltaTenths).clamp(30, 250);
+    final baseTenths = _hasInput ? (_intPart * 10 + _decPart) : 100;
+    final nextTenths = (baseTenths + deltaTenths).clamp(30, 250);
     setState(() {
+      _hasInput = true;
       _intPart = nextTenths ~/ 10;
       _decPart = nextTenths % 10;
     });
@@ -60,17 +62,19 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: items.map((val) {
-                  final selected =
-                      isInteger ? val == _intPart : val == _decPart;
+                  final selected = _hasInput &&
+                      (isInteger ? val == _intPart : val == _decPart);
                   return SizedBox(
                     width: 58,
                     height: 44,
                     child: ElevatedButton(
                       onPressed: () {
                         setState(() {
+                          _hasInput = true;
                           if (isInteger) {
                             _intPart = val;
                           } else {
+                            if (_intPart == 0) _intPart = 10;
                             _decPart = val;
                           }
                         });
@@ -105,9 +109,10 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final res = RunningMath.calculateTreadmill(_speedKmh);
-    final tens = _intPart ~/ 10;
-    final ones = _intPart % 10;
+    final res =
+        _hasInput && _speedKmh > 0 ? RunningMath.calculateTreadmill(_speedKmh) : null;
+    final tens = _hasInput ? (_intPart ~/ 10) : 0;
+    final ones = _hasInput ? (_intPart % 10) : null;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
@@ -171,8 +176,8 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                       child: Container(
                         width: 12,
                         height: 12,
-                        decoration: const BoxDecoration(
-                          color: _ledYellow,
+                        decoration: BoxDecoration(
+                          color: _hasInput ? _ledYellow : _ledOff,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -192,7 +197,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           ),
                         ),
                         child: _SevenSegmentDigit(
-                          digit: _decPart,
+                          digit: _hasInput ? _decPart : null,
                           onColor: _ledYellow,
                           offColor: _ledOff,
                         ),
@@ -213,7 +218,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                     ),
                     Expanded(
                       child: Slider(
-                        value: _speedKmh.clamp(3.0, 25.0),
+                        value: _hasInput ? _speedKmh.clamp(3.0, 25.0) : 3.0,
                         min: 3.0,
                         max: 25.0,
                         divisions: 220,
@@ -222,6 +227,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                         onChanged: (val) {
                           final tenths = (val * 10).round();
                           setState(() {
+                            _hasInput = true;
                             _intPart = tenths ~/ 10;
                             _decPart = tenths % 10;
                           });
@@ -253,40 +259,41 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          ResultCard(
-            title: '예상 기록',
-            rows: [
-              ResultRowData(
-                label: '400m',
-                value: res.sec400m.toStringAsFixed(1),
-                unit: '초',
-              ),
-              ResultRowData(
-                label: '1km',
-                value: RunningMath.formatPrime(res.sec1km),
-              ),
-              ResultRowData(
-                label: '3km',
-                value: RunningMath.formatPrime(res.sec3km),
-              ),
-              ResultRowData(
-                label: '5km',
-                value: RunningMath.formatPrime(res.sec5km),
-              ),
-              ResultRowData(
-                label: '10km',
-                value: RunningMath.formatPrime(res.sec10km),
-              ),
-              ResultRowData(
-                label: 'half',
-                value: RunningMath.formatPrime(res.secHalf),
-              ),
-              ResultRowData(
-                label: 'full',
-                value: RunningMath.formatPrime(res.secFull),
-              ),
-            ],
-          ),
+          if (res != null)
+            ResultCard(
+              title: '예상 기록',
+              rows: [
+                ResultRowData(
+                  label: '400m',
+                  value: res.sec400m.toStringAsFixed(1),
+                  unit: '초',
+                ),
+                ResultRowData(
+                  label: '1km',
+                  value: RunningMath.formatPrime(res.sec1km),
+                ),
+                ResultRowData(
+                  label: '3km',
+                  value: RunningMath.formatPrime(res.sec3km),
+                ),
+                ResultRowData(
+                  label: '5km',
+                  value: RunningMath.formatPrime(res.sec5km),
+                ),
+                ResultRowData(
+                  label: '10km',
+                  value: RunningMath.formatPrime(res.sec10km),
+                ),
+                ResultRowData(
+                  label: 'half',
+                  value: RunningMath.formatPrime(res.secHalf),
+                ),
+                ResultRowData(
+                  label: 'full',
+                  value: RunningMath.formatPrime(res.secFull),
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -358,7 +365,7 @@ class _SevenSegmentPainter extends CustomPainter {
     final h = size.height;
     final t = w * 0.16; // segment thickness
     final halfH = h / 2;
-    final gap = 2.5;
+    const double gap = 2.5;
 
     void drawH(double x1, double x2, double y, bool on) {
       final paint = Paint()..color = on ? onColor : offColor;

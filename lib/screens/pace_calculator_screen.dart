@@ -57,26 +57,14 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
   static const Color _lightTab = Color(0xFFDCE7FB);
   static const String _historyPrefKey = 'pace_calc_history_v1';
 
-  int _selectedTabIndex = 1; // Default 10km like screenshot
+  int _selectedTabIndex = 1; // Default 10km
   int _hours = 0;
-  int _minutes = 39;
-  int _seconds = 59;
-  double _customKm = 15.0;
+  int _minutes = 0;
+  int _seconds = 0;
+  double _customKm = 10.0;
 
   PaceCalculationResult? _result;
-  List<_HistoryItem> _history = [
-    const _HistoryItem(
-        tag: '10km', label: "39'59\"", distanceKm: 10, totalSeconds: 2399),
-    const _HistoryItem(
-        tag: '하프',
-        label: "1h19'59\"",
-        distanceKm: 21.0975,
-        totalSeconds: 4799),
-    const _HistoryItem(
-        tag: '10km', label: "35'59\"", distanceKm: 10, totalSeconds: 2159),
-    const _HistoryItem(
-        tag: '10km', label: "36'12\"", distanceKm: 10, totalSeconds: 2172),
-  ];
+  List<_HistoryItem> _history = [];
 
   static const List<String> _tabs = ['5km', '10km', '하프', '풀코스', 'etc.'];
 
@@ -119,7 +107,6 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
   void initState() {
     super.initState();
     _loadHistory();
-    _calculate(saveToHistory: false);
   }
 
   Future<void> _loadHistory() async {
@@ -171,7 +158,18 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
 
   void _calculate({bool saveToHistory = true}) {
     final totalSec = _hours * 3600 + _minutes * 60 + _seconds;
-    if (totalSec <= 0) return;
+    if (totalSec <= 0) {
+      setState(() => _result = null);
+      if (saveToHistory) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('시간을 입력해 주세요.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      return;
+    }
 
     final distance = _currentDistanceKm;
     final res = RunningMath.calculatePace(
@@ -239,8 +237,8 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                           onTap: () {
                             setState(() {
                               _selectedTabIndex = i;
+                              _result = null;
                             });
-                            _calculate(saveToHistory: false);
                           },
                           child: Container(
                             height: 48,

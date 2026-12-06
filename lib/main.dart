@@ -195,10 +195,7 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
       body: SafeArea(
-        child: IndexedStack(
-          index: _currentIndex,
-          children: _menus.map((m) => m.screen).toList(),
-        ),
+        child: current.screen,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,

@@ -15,10 +15,10 @@ migration:
     - platform: root
       create_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
       base_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
-    - platform: android
+    - platform: macos
       create_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
       base_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
-    - platform: ios
+    - platform: web
       create_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
       base_revision: bae5e49bc2a867403c43b2aae2de8f8c33b037e4
 

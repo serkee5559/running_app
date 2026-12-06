@@ -14,24 +14,27 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
   static const Color _darkRed = Color(0xFF8C0D12);
   static const Color _footerRed = Color(0xFFEF5B5F);
 
-  int _selectedDistanceIdx = 2; // Default 10km like screenshot
+  int _selectedDistanceIdx = 2; // Default 10km
   int _hours = 0;
-  int _minutes = 36;
-  int _seconds = 48;
+  int _minutes = 0;
+  int _seconds = 0;
 
-  late Vo2MaxResult _result;
+  Vo2MaxResult? _result;
 
   static const List<String> _labels = ['1.5km', '5km', '10km', 'half', 'full'];
   static const List<double> _meters = [1500, 5000, 10000, 21097.5, 42195];
 
-  @override
-  void initState() {
-    super.initState();
-    _calculate();
-  }
-
   void _calculate() {
     final totalSec = _hours * 3600 + _minutes * 60 + _seconds;
+    if (totalSec <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('본인 기록 시간을 입력해 주세요.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
     setState(() {
       _result = RunningMath.calculateVo2Max(
         distanceMeters: _meters[_selectedDistanceIdx],
@@ -211,36 +214,37 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ResultCard(
-            title: '예상 기록',
-            rows: [
-              ResultRowData(
-                label: 'vo2max',
-                value: _result.vo2max.toStringAsFixed(1),
-                unit: '(ml/kg/min)',
-              ),
-              ResultRowData(
-                label: '1.5km',
-                value: RunningMath.formatColon(_result.sec1500m),
-              ),
-              ResultRowData(
-                label: '5km',
-                value: RunningMath.formatColon(_result.sec5km),
-              ),
-              ResultRowData(
-                label: '10km',
-                value: RunningMath.formatColon(_result.sec10km),
-              ),
-              ResultRowData(
-                label: 'half',
-                value: RunningMath.formatColon(_result.secHalf),
-              ),
-              ResultRowData(
-                label: 'full',
-                value: RunningMath.formatColon(_result.secFull),
-              ),
-            ],
-          ),
+          if (_result != null)
+            ResultCard(
+              title: '예상 기록',
+              rows: [
+                ResultRowData(
+                  label: 'vo2max',
+                  value: _result!.vo2max.toStringAsFixed(1),
+                  unit: '(ml/kg/min)',
+                ),
+                ResultRowData(
+                  label: '1.5km',
+                  value: RunningMath.formatColon(_result!.sec1500m),
+                ),
+                ResultRowData(
+                  label: '5km',
+                  value: RunningMath.formatColon(_result!.sec5km),
+                ),
+                ResultRowData(
+                  label: '10km',
+                  value: RunningMath.formatColon(_result!.sec10km),
+                ),
+                ResultRowData(
+                  label: 'half',
+                  value: RunningMath.formatColon(_result!.secHalf),
+                ),
+                ResultRowData(
+                  label: 'full',
+                  value: RunningMath.formatColon(_result!.secFull),
+                ),
+              ],
+            ),
         ],
       ),
     );

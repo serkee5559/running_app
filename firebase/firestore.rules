@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 대회 정보 컬렉션: 모든 사용자 읽기 허용, 쓰기는 서버(Admin SDK)만 허용
+    match /races/{raceId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 대회 평점 컬렉션: 문서 ID = "{raceId}_{deviceId}"
+    match /race_ratings/{ratingDocId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['raceId', 'deviceId', 'rating', 'updatedAt'])
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow delete: if false;
+    }
+  }
+}

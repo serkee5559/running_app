@@ -17,50 +17,69 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
 
   int _tabIndex = 0; // 0: 1rap, 1: 거리/시간, 2: 페이스
 
-  // Tab 0: 1rap
-  int _lapSeconds = 96;
+  // Tab 0: 1rap (empty by default)
+  int? _lapSeconds;
 
-  // Tab 1: 거리/시간
-  int _distInt = 10;
+  // Tab 1: 거리/시간 (0 by default)
+  int _distInt = 0;
   int _distDec = 0;
-  int _durHour = 1;
+  int _durHour = 0;
   int _durMin = 0;
   int _durSec = 0;
 
-  // Tab 2: 페이스
-  int _paceMin = 4;
-  int _paceSec = 0;
-  int _lapsCount = 1;
+  // Tab 2: 페이스 (empty by default)
+  int? _paceMin;
+  int? _paceSec;
+  int? _lapsCount;
 
-  late TrackResult _result;
+  TrackResult? _result;
 
   static const List<String> _tabs = ['1rap', '거리/시간', '페이스'];
 
-  @override
-  void initState() {
-    super.initState();
-    _calculate();
-  }
-
   void _calculate() {
-    setState(() {
-      if (_tabIndex == 0) {
-        _result = RunningMath.calculateTrackFrom1Lap(_lapSeconds);
-      } else if (_tabIndex == 1) {
-        final km = _distInt + (_distDec / 10.0);
-        final totalSec = _durHour * 3600 + _durMin * 60 + _durSec;
+    if (_tabIndex == 0) {
+      if (_lapSeconds == null || _lapSeconds! <= 0) {
+        _showInputHint('400m 랩 타임(초)을 선택해 주세요.');
+        return;
+      }
+      setState(() {
+        _result = RunningMath.calculateTrackFrom1Lap(_lapSeconds!);
+      });
+    } else if (_tabIndex == 1) {
+      final km = _distInt + (_distDec / 10.0);
+      final totalSec = _durHour * 3600 + _durMin * 60 + _durSec;
+      if (km <= 0 || totalSec <= 0) {
+        _showInputHint('총 거리와 총 시간을 입력해 주세요.');
+        return;
+      }
+      setState(() {
         _result = RunningMath.calculateTrackFromDistanceTime(
           distanceKm: km,
           totalSeconds: totalSec,
         );
-      } else {
-        final paceSec = _paceMin * 60 + _paceSec;
+      });
+    } else {
+      if (_paceMin == null || _paceSec == null || _lapsCount == null) {
+        _showInputHint('페이스와 Laps를 선택해 주세요.');
+        return;
+      }
+      final paceSec = _paceMin! * 60 + _paceSec!;
+      setState(() {
         _result = RunningMath.calculateTrackFromPaceLaps(
           paceSecPerKm: paceSec,
-          laps: _lapsCount,
+          laps: _lapsCount!,
         );
-      }
-    });
+      });
+    }
+  }
+
+  void _showInputHint(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   String _formatMinSecKorean(int totalSeconds) {
@@ -98,8 +117,10 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                       return Expanded(
                         child: GestureDetector(
                           onTap: () {
-                            setState(() => _tabIndex = i);
-                            _calculate();
+                            setState(() {
+                              _tabIndex = i;
+                              _result = null;
+                            });
                           },
                           child: Container(
                             height: 48,
@@ -109,8 +130,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                               border: i < _tabs.length - 1
                                   ? Border(
                                       right: BorderSide(
-                                        color:
-                                            Colors.white.withOpacity(0.6),
+                                        color: Colors.white.withOpacity(0.6),
                                       ),
                                     )
                                   : null,
@@ -150,10 +170,11 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ResultCard(
-            title: '필요한 페이스',
-            rows: _buildResultRows(),
-          ),
+          if (_result != null)
+            ResultCard(
+              title: '필요한 페이스',
+              rows: _buildResultRows(),
+            ),
         ],
       ),
     );
@@ -176,13 +197,14 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: StyledDropdown<int>(
+                child: StyledDropdown<int?>(
                   value: _lapSeconds,
+                  hint: '선택',
                   items: List.generate(
                     151,
                     (i) => i + 50,
                   )
-                      .map((sec) => DropdownMenuItem<int>(
+                      .map((sec) => DropdownMenuItem<int?>(
                             value: sec,
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -191,7 +213,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                           ))
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _lapSeconds = v);
+                    setState(() => _lapSeconds = v);
                   },
                 ),
               ),
@@ -206,17 +228,19 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.only(right: 26),
-            child: Text(
-              _formatMinSecKorean(_lapSeconds),
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.85),
-                fontSize: 13,
+          if (_lapSeconds != null) ...[
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(right: 26),
+              child: Text(
+                _formatMinSecKorean(_lapSeconds!),
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.85),
+                  fontSize: 13,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       );
     } else if (_tabIndex == 1) {
@@ -362,10 +386,11 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
           Row(
             children: [
               Expanded(
-                child: StyledDropdown<int>(
+                child: StyledDropdown<int?>(
                   value: _paceMin,
+                  hint: '분',
                   items: List.generate(13, (i) => i + 2)
-                      .map((m) => DropdownMenuItem(
+                      .map((m) => DropdownMenuItem<int?>(
                             value: m,
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -374,7 +399,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                           ))
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _paceMin = v);
+                    setState(() => _paceMin = v);
                   },
                 ),
               ),
@@ -390,10 +415,11 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                 ),
               ),
               Expanded(
-                child: StyledDropdown<int>(
+                child: StyledDropdown<int?>(
                   value: _paceSec,
+                  hint: '초',
                   items: List.generate(60, (i) => i)
-                      .map((s) => DropdownMenuItem(
+                      .map((s) => DropdownMenuItem<int?>(
                             value: s,
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -402,7 +428,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                           ))
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _paceSec = v);
+                    setState(() => _paceSec = v);
                   },
                 ),
               ),
@@ -414,10 +440,11 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
           Row(
             children: [
               Expanded(
-                child: StyledDropdown<int>(
+                child: StyledDropdown<int?>(
                   value: _lapsCount,
+                  hint: '선택',
                   items: List.generate(105, (i) => i + 1)
-                      .map((l) => DropdownMenuItem(
+                      .map((l) => DropdownMenuItem<int?>(
                             value: l,
                             child: Align(
                               alignment: Alignment.centerRight,
@@ -426,7 +453,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                           ))
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _lapsCount = v);
+                    setState(() => _lapsCount = v);
                   },
                 ),
               ),
@@ -447,59 +474,60 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
   }
 
   List<ResultRowData> _buildResultRows() {
+    final r = _result!;
     if (_tabIndex == 0) {
       return [
         ResultRowData(
           label: '시속',
-          value: _result.speedKmh.toStringAsFixed(1),
+          value: r.speedKmh.toStringAsFixed(1),
           unit: 'km/h',
         ),
         ResultRowData(
           label: '1km',
-          value: RunningMath.formatMmSs(_result.secPerKm ?? 0),
+          value: RunningMath.formatMmSs(r.secPerKm ?? 0),
         ),
       ];
     } else if (_tabIndex == 1) {
       return [
         ResultRowData(
           label: 'Laps',
-          value: '${_result.laps ?? 0}',
+          value: '${r.laps ?? 0}',
           unit: 'Laps',
         ),
         ResultRowData(
           label: '시속',
-          value: _result.speedKmh.toStringAsFixed(1),
+          value: r.speedKmh.toStringAsFixed(1),
           unit: 'km/h',
         ),
         ResultRowData(
           label: '400m',
-          value: (_result.lap400Seconds ?? 0).toStringAsFixed(1),
+          value: (r.lap400Seconds ?? 0).toStringAsFixed(1),
           unit: '초',
         ),
         ResultRowData(
           label: '1km',
-          value: RunningMath.formatMmSs(_result.secPerKm ?? 0),
+          value: RunningMath.formatMmSs(r.secPerKm ?? 0),
         ),
       ];
     } else {
       return [
         ResultRowData(
           label: '총거리',
-          value: '${_result.totalMeters ?? 0}',
+          value: '${r.totalMeters ?? 0}',
           unit: 'm',
         ),
         ResultRowData(
           label: '총시간',
-          value: RunningMath.formatColon(_result.totalSeconds ?? 0),
+          value: RunningMath.formatColon(r.totalSeconds ?? 0),
         ),
         ResultRowData(
           label: '시속',
-          value: _result.speedKmh.toStringAsFixed(1),
+          value: r.speedKmh.toStringAsFixed(1),
           unit: 'km/h',
         ),
         ResultRowData(
           label: '400m',
-          value: (_result.lap400Seconds ?? 0).toStringAsFixed(1),
+          value: (r.lap400Seconds ?? 0).toStringAsFixed(1),
           unit: '초',
         ),
       ];

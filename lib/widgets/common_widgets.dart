@@ -43,9 +43,10 @@ class LabeledDivider extends StatelessWidget {
 }
 
 class StyledDropdown<T> extends StatelessWidget {
-  final T value;
+  final T? value;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?> onChanged;
+  final String? hint;
   final Color? fillColor;
   final Color borderColor;
   final Color textColor;
@@ -55,6 +56,7 @@ class StyledDropdown<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.hint,
     this.fillColor,
     this.borderColor = Colors.white70,
     this.textColor = Colors.white,
@@ -75,6 +77,19 @@ class StyledDropdown<T> extends StatelessWidget {
           value: value,
           items: items,
           onChanged: onChanged,
+          hint: hint != null
+              ? Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    hint!,
+                    style: TextStyle(
+                      color: textColor.withOpacity(0.65),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                )
+              : null,
           isExpanded: true,
           dropdownColor: const Color(0xFF2B2F3A),
           iconEnabledColor: textColor,

@@ -64,8 +64,6 @@ const List<Race> kInitialRaces = [
     dateText: '2월 22일',
     distances: '32.195km, 하프, 10km, 5km, 10km커플',
     region: '서울',
-    rating: 5.0,
-    reviewCount: 1,
     description: '동계 훈련 성과를 점검할 수 있는 32.195km 및 다양한 종목의 마라톤 대회입니다.',
   ),
   Race(
@@ -102,9 +100,8 @@ const List<Race> kInitialRaces = [
     dateText: '2월 말 (매년 고정)',
     distances: '풀, 10km, 5km',
     region: '대구',
-    rating: 4.9,
-    reviewCount: 15,
     description: '국채보상공원 및 대구 시내 일원에서 열리는 국내 대표 세계육상연맹 골드라벨 대회입니다.',
+    url: 'https://daegumarathon.daegu.go.kr/',
   ),
   Race(
     id: 'mar_1',
@@ -113,8 +110,6 @@ const List<Race> kInitialRaces = [
     dateText: '3월 중순 (매년 고정)',
     distances: '풀, 10km',
     region: '서울',
-    rating: 4.9,
-    reviewCount: 24,
     description: '광화문에서 잠실까지 이어지는 대한민국 대표 메이저 마라톤 대회입니다.',
   ),
   Race(
@@ -124,8 +119,6 @@ const List<Race> kInitialRaces = [
     dateText: '3월 22일',
     distances: '하프, 10km, 5km',
     region: '인천',
-    rating: 4.6,
-    reviewCount: 4,
     description: '송도 국제도시의 넓은 도로와 해안 풍경을 즐길 수 있는 코스입니다.',
   ),
   Race(
@@ -135,9 +128,8 @@ const List<Race> kInitialRaces = [
     dateText: '4월 말 (매년 고정)',
     distances: '하프, 10km',
     region: '서울',
-    rating: 4.8,
-    reviewCount: 18,
     description: '광화문광장에서 출발해 상암 월드컵공원 평화광장까지 달리는 봄 대표 하프 마라톤입니다.',
+    url: 'https://www.seoulhalfmarathon.com/',
   ),
   Race(
     id: 'apr_1',
@@ -146,8 +138,6 @@ const List<Race> kInitialRaces = [
     dateText: '4월 12일',
     distances: '풀, 하프, 10km, 5km',
     region: '경기',
-    rating: 4.5,
-    reviewCount: 3,
     description: '임진각 평화누리 일대를 달리는 봄 시즌 대표 대회입니다.',
   ),
   Race(
@@ -157,8 +147,6 @@ const List<Race> kInitialRaces = [
     dateText: '4월 초 (매년 고정)',
     distances: '풀, 하프, 10km, 5km',
     region: '경북',
-    rating: 4.7,
-    reviewCount: 9,
     description: '보문호 벚꽃길을 따라 달리는 봄 시즌 대표 관광 마라톤입니다.',
   ),
   Race(
@@ -168,8 +156,6 @@ const List<Race> kInitialRaces = [
     dateText: '5월 10일',
     distances: '10km, 5km',
     region: '부산',
-    rating: 4.8,
-    reviewCount: 7,
     description: '광안대교 위를 달리는 특별한 오션뷰 레이스입니다.',
   ),
   Race(
@@ -179,8 +165,6 @@ const List<Race> kInitialRaces = [
     dateText: '10월 중순 (매년 고정)',
     distances: '하프, 11km',
     region: '서울',
-    rating: 4.8,
-    reviewCount: 14,
     description: '서울광장·청계광장 일대 도심을 달리는 가을 대표 도심 레이스입니다.',
   ),
   Race(
@@ -190,8 +174,6 @@ const List<Race> kInitialRaces = [
     dateText: '10월 말 (매년 고정)',
     distances: '풀, 10km',
     region: '강원',
-    rating: 4.9,
-    reviewCount: 28,
     description: '의암호 단풍길을 따라 달리는 대한민국 가을 전설의 풀코스 마라톤입니다.',
   ),
   Race(
@@ -201,9 +183,8 @@ const List<Race> kInitialRaces = [
     dateText: '11월 첫째 주 일요일 (매년 고정)',
     distances: '풀, 10km',
     region: '서울',
-    rating: 4.9,
-    reviewCount: 31,
     description: '광화문광장에서 출발해 여의도·상암·잠실로 이어지는 가을 대표 메이저 마라톤입니다.',
+    url: 'http://marathon.jtbc.com/',
   ),
   Race(
     id: 'nov_son',
@@ -212,8 +193,6 @@ const List<Race> kInitialRaces = [
     dateText: '11월 중순 (매년 고정)',
     distances: '풀, 하프, 10km, 5km',
     region: '서울',
-    rating: 4.7,
-    reviewCount: 11,
     description: '손기정 선수의 정신을 기리며 잠실·하남 일대를 달리는 전통 있는 가을 대회입니다.',
   ),
 ];
