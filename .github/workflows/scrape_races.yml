@@ -29,6 +29,11 @@ jobs:
       - name: Run race scraper
         env:
           RACE_SOURCE_URL: ${{ vars.RACE_SOURCE_URL }}
+          RACE_RATING_URL: ${{ vars.RACE_RATING_URL }}
+          GOOGLE_CSE_API_KEY: ${{ secrets.GOOGLE_CSE_API_KEY }}
+          GOOGLE_CSE_CX: ${{ secrets.GOOGLE_CSE_CX }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
         run: python scripts/scrape_races.py
 
       - name: Commit and push updated races.json

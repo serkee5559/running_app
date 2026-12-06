@@ -418,6 +418,127 @@ def apply_ratings(races: list[dict[str, Any]], ratings: dict[str, tuple[float, i
                     break
 
 
+
+SEARCH_IGNORED_DOMAINS = IGNORED_EXTERNAL_DOMAINS + (
+    "marathon.pe.kr",
+    "marathongo.co.kr",
+    "runningwikii.com",
+    "kormarathon.com",
+    "everytrail.co.kr",
+    "runneron.com",
+    "namu.wiki",
+    "wikipedia.org",
+    "duckduckgo.com",
+)
+
+
+def is_good_search_result(url: str) -> bool:
+    if not url.startswith("http"):
+        return False
+    host = urlparse(url).netloc.lower()
+    if not host:
+        return False
+    return not any(bad in host for bad in SEARCH_IGNORED_DOMAINS)
+
+
+def search_official_url_google_cse(query: str, api_key: str, cx: str) -> str:
+    try:
+        resp = requests.get(
+            "https://www.googleapis.com/customsearch/v1",
+            params={"key": api_key, "cx": cx, "q": query, "num": 5},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        for item in resp.json().get("items", []):
+            link = item.get("link", "")
+            if is_good_search_result(link):
+                return link
+    except Exception:
+        pass
+    return ""
+
+
+def search_official_url_naver(query: str, client_id: str, client_secret: str) -> str:
+    try:
+        resp = requests.get(
+            "https://openapi.naver.com/v1/search/webkr.json",
+            headers={
+                "X-Naver-Client-Id": client_id,
+                "X-Naver-Client-Secret": client_secret,
+            },
+            params={"query": query, "display": 5},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        for item in resp.json().get("items", []):
+            link = item.get("link", "")
+            if is_good_search_result(link):
+                return link
+    except Exception:
+        pass
+    return ""
+
+
+def search_official_url_ddg(query: str) -> str:
+    try:
+        resp = requests.post(
+            "https://html.duckduckgo.com/html/",
+            data={"q": query},
+            headers={"User-Agent": "Mozilla/5.0 (compatible; RunningInfoBot/1.0)"},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for a in soup.select("a.result__a"):
+            href = a.get("href", "").strip()
+            if "uddg=" in href:
+                from urllib.parse import parse_qs, unquote
+                qs = parse_qs(urlparse(href).query)
+                if "uddg" in qs and qs["uddg"]:
+                    href = unquote(qs["uddg"][0])
+            if is_good_search_result(href):
+                return href
+    except Exception:
+        pass
+    return ""
+
+
+def fill_missing_urls_via_search(races: list[dict[str, Any]], max_lookups: int = 20) -> int:
+    google_key = os.environ.get("GOOGLE_CSE_API_KEY", "").strip()
+    google_cx = os.environ.get("GOOGLE_CSE_CX", "").strip()
+    naver_id = os.environ.get("NAVER_CLIENT_ID", "").strip()
+    naver_secret = os.environ.get("NAVER_CLIENT_SECRET", "").strip()
+
+    filled = 0
+    attempts = 0
+    for race in races:
+        if race.get("url", "").strip():
+            continue
+        if attempts >= max_lookups:
+            break
+        attempts += 1
+
+        title = race.get("title", "").strip()
+        if not title:
+            continue
+        query = f"{title} 마라톤 공식 홈페이지"
+
+        found = ""
+        if google_key and google_cx:
+            found = search_official_url_google_cse(query, google_key, google_cx)
+        elif naver_id and naver_secret:
+            found = search_official_url_naver(query, naver_id, naver_secret)
+        else:
+            found = search_official_url_ddg(query)
+
+        if found:
+            race["url"] = found
+            filled += 1
+        time.sleep(0.8)
+
+    return filled
+
+
 def main() -> None:
     existing = load_existing_races()
     raw_urls = os.environ.get("RACE_SOURCE_URL", "").strip()
@@ -437,6 +558,10 @@ def main() -> None:
                 print(f"[WARN] Failed to fetch {url}: {exc}")
 
     final_races = merge_races(existing, scraped_all)
+
+    filled_count = fill_missing_urls_via_search(final_races, max_lookups=20)
+    if filled_count > 0:
+        print(f"[INFO] Filled {filled_count} missing official URLs via search")
 
     rating_url = os.environ.get("RACE_RATING_URL", "").strip()
     if rating_url:
