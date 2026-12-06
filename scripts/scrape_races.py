@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-국내 마라톤/트레일 러닝 대회 정보 자동 수집 스크립트
-- 환경 변수 RACE_SOURCE_URL에 쉼표(,)로 여러 URL을 지정할 수 있습니다.
-- 표(<table>) 기반 일정 페이지와 카드(<div>) 기반 일정 페이지를 모두 자동 파싱합니다.
-- 수집된 데이터를 정규화하고 중복을 제거해 data/races.json으로 저장합니다.
+국내 마라톤/트레일 러닝 대회 정보 및 공식 홈페이지 URL 자동 수집 스크립트
+- 환경 변수 RACE_SOURCE_URL에 쉼표(,)로 여러 일정 페이지 URL을 지정할 수 있습니다.
+- 환경 변수 RACE_RATING_URL로 대회 평가 페이지 URL을 지정하면 실제 평점도 함께 수집합니다.
+- 표(<table>) 및 카드(<div>) 레이아웃을 파싱하고, 필요 시 상세 페이지에서 공식 홈페이지 URL을 추출합니다.
 """
 
 from __future__ import annotations
@@ -12,9 +12,11 @@ import hashlib
 import json
 import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -48,6 +50,24 @@ DISTANCE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+URL_IN_TEXT_PATTERN = re.compile(r"https?://[^\s<>\"')]+", re.IGNORECASE)
+
+IGNORED_EXTERNAL_DOMAINS = (
+    "youtube.com",
+    "youtu.be",
+    "instagram.com",
+    "facebook.com",
+    "twitter.com",
+    "x.com",
+    "kakao.com",
+    "pf.kakao.com",
+    "google.com",
+    "googletagmanager.com",
+    "apple.com",
+    "play.google.com",
+    "generatepress.com",
+)
+
 
 def normalize_region(raw_region: str, title: str = "") -> str:
     combined = f"{raw_region} {title}"
@@ -58,6 +78,14 @@ def normalize_region(raw_region: str, title: str = "") -> str:
     return cleaned[:2] if len(cleaned) >= 2 else "기타"
 
 
+def normalize_distances(raw_dist: str) -> str:
+    text = re.sub(r"\s+", " ", raw_dist).strip()
+    text = text.replace("풀코스", "풀").replace("Full", "풀").replace("full", "풀")
+    text = text.replace("하프코스", "하프").replace("Half", "하프").replace("half", "하프")
+    text = text.replace(" · ", ", ").replace("·", ", ")
+    return text or "미정"
+
+
 def split_title_and_distances(raw_title: str, explicit_dist: str = "") -> tuple[str, str]:
     if explicit_dist:
         return raw_title.strip(), normalize_distances(explicit_dist)
@@ -66,7 +94,6 @@ def split_title_and_distances(raw_title: str, explicit_dist: str = "") -> tuple[
     if not matches:
         return raw_title.strip(), "미정"
 
-    # 제목 끝부분에 붙은 종목 토큰 분리
     first_match = DISTANCE_PATTERN.search(raw_title)
     title_clean = raw_title
     if first_match and first_match.start() >= 2:
@@ -82,18 +109,51 @@ def split_title_and_distances(raw_title: str, explicit_dist: str = "") -> tuple[
     return title_clean, ", ".join(unique_dists)
 
 
-def normalize_distances(raw_dist: str) -> str:
-    text = re.sub(r"\s+", " ", raw_dist).strip()
-    text = text.replace("풀코스", "풀").replace("Full", "풀").replace("full", "풀")
-    text = text.replace("하프코스", "하프").replace("Half", "하프").replace("half", "하프")
-    text = text.replace(" · ", ", ").replace("·", ", ")
-    return text or "미정"
-
-
 def make_race_id(month: int, title: str) -> str:
     normalized = re.sub(r"[^가-힣a-zA-Z0-9]", "", title).lower()
     digest = hashlib.sha1(f"{month}:{normalized}".encode("utf-8")).hexdigest()[:8]
     return f"m{month}_{digest}"
+
+
+def is_valid_official_url(candidate: str, source_host: str) -> bool:
+    if not candidate.startswith("http"):
+        return False
+    host = urlparse(candidate).netloc.lower()
+    if not host or source_host in host:
+        return False
+    return not any(bad in host for bad in IGNORED_EXTERNAL_DOMAINS)
+
+
+def extract_official_url_from_detail(detail_url: str, source_host: str) -> str:
+    """상세 페이지 내부에서 공식 홈페이지 외부 링크를 추출합니다."""
+    try:
+        resp = requests.get(
+            detail_url,
+            headers={"User-Agent": "RunningInfoBot/1.0"},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        if resp.encoding is None or resp.encoding.lower() == "iso-8859-1":
+            resp.encoding = resp.apparent_encoding or "utf-8"
+
+        soup = BeautifulSoup(resp.text, "html.parser")
+        # 1순위: 링크 텍스트나 주변에 '홈페이지', '공식', '신청' 키워드가 있는 외부 링크
+        for a in soup.find_all("a", href=True):
+            href = urljoin(detail_url, a["href"].strip())
+            if not is_valid_official_url(href, source_host):
+                continue
+            label = a.get_text(" ", strip=True)
+            if any(k in label for k in ("홈페이지", "공식", "신청", "접수", "바로가기")):
+                return href
+
+        # 2순위: 본문 내 일반 외부 링크
+        for a in soup.find_all("a", href=True):
+            href = urljoin(detail_url, a["href"].strip())
+            if is_valid_official_url(href, source_host):
+                return href
+    except Exception:
+        pass
+    return ""
 
 
 def load_existing_races() -> list[dict[str, Any]]:
@@ -106,8 +166,14 @@ def load_existing_races() -> list[dict[str, Any]]:
         return []
 
 
-def parse_table_rows(soup: BeautifulSoup) -> list[dict[str, Any]]:
+def parse_table_rows(
+    soup: BeautifulSoup,
+    base_url: str,
+    detail_budget: list[int],
+) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
+    source_host = urlparse(base_url).netloc.lower()
+
     for row in soup.select("table tr"):
         cols = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
         if len(cols) < 3:
@@ -125,7 +191,6 @@ def parse_table_rows(soup: BeautifulSoup) -> list[dict[str, Any]]:
         if len(raw_title) < 2:
             continue
 
-        # 4열 표: [날짜, 대회명(+종목), 지역/장소, 접수/연락처] 또는 [날짜, 대회명, 종목, 지역]
         col2 = cols[2].strip() if len(cols) > 2 else ""
         col3 = cols[3].strip() if len(cols) > 3 else ""
 
@@ -136,10 +201,31 @@ def parse_table_rows(soup: BeautifulSoup) -> list[dict[str, Any]]:
             title, distances = split_title_and_distances(raw_title)
             region = normalize_region(col2, title)
 
-        link_tag = row.find("a", href=True)
-        race_url = link_tag["href"].strip() if link_tag else ""
-        if not race_url.startswith("http"):
-            race_url = ""
+        official_url = ""
+        detail_url = ""
+
+        # 행 내부 <a> 태그 검사
+        for a in row.find_all("a", href=True):
+            href = urljoin(base_url, a["href"].strip())
+            if is_valid_official_url(href, source_host):
+                official_url = href
+                break
+            if href.startswith("http") and source_host in urlparse(href).netloc.lower():
+                detail_url = href
+
+        # 텍스트로 적힌 URL 검사 (예: http://www.sakamarathon.com/)
+        if not official_url:
+            for cell_text in cols:
+                m = URL_IN_TEXT_PATTERN.search(cell_text)
+                if m and is_valid_official_url(m.group(0), source_host):
+                    official_url = m.group(0).rstrip(".,)")
+                    break
+
+        # 상세 페이지 링크만 있는 경우 제한된 횟수 내에서 공식 홈페이지 URL 추출
+        if not official_url and detail_url and detail_budget[0] > 0:
+            detail_budget[0] -= 1
+            time.sleep(0.15)
+            official_url = extract_official_url_from_detail(detail_url, source_host)
 
         results.append(
             {
@@ -152,17 +238,29 @@ def parse_table_rows(soup: BeautifulSoup) -> list[dict[str, Any]]:
                 "rating": None,
                 "reviewCount": 0,
                 "description": f"{month}월 {day}일 {region} 지역에서 열리는 러닝 대회입니다.",
-                "url": race_url,
+                "url": official_url,
             }
         )
     return results
 
 
-def parse_card_blocks(soup: BeautifulSoup) -> list[dict[str, Any]]:
+def parse_card_blocks(
+    soup: BeautifulSoup,
+    base_url: str,
+    detail_budget: list[int],
+) -> list[dict[str, Any]]:
     """표(<table>)가 아닌 카드/리스트 형태의 일정 페이지 파싱"""
     results: list[dict[str, Any]] = []
-    lines = [line.strip() for line in soup.get_text("\n").splitlines() if line.strip()]
+    source_host = urlparse(base_url).netloc.lower()
 
+    # 상세 링크 매핑 (제목 -> 상세 URL)
+    title_to_href: dict[str, str] = {}
+    for a in soup.find_all("a", href=True):
+        txt = a.get_text(" ", strip=True)
+        if len(txt) >= 3:
+            title_to_href[txt] = urljoin(base_url, a["href"].strip())
+
+    lines = [line.strip() for line in soup.get_text("\n").splitlines() if line.strip()]
     i = 0
     while i < len(lines):
         date_match = re.match(r"^(\d{1,2})월\s*(\d{1,2})일$", lines[i])
@@ -191,6 +289,16 @@ def parse_card_blocks(soup: BeautifulSoup) -> list[dict[str, Any]]:
                 title = line
 
         if title:
+            official_url = ""
+            matched_href = title_to_href.get(title, "")
+            if matched_href:
+                if is_valid_official_url(matched_href, source_host):
+                    official_url = matched_href
+                elif detail_budget[0] > 0:
+                    detail_budget[0] -= 1
+                    time.sleep(0.15)
+                    official_url = extract_official_url_from_detail(matched_href, source_host)
+
             results.append(
                 {
                     "id": make_race_id(month, title),
@@ -202,7 +310,7 @@ def parse_card_blocks(soup: BeautifulSoup) -> list[dict[str, Any]]:
                     "rating": None,
                     "reviewCount": 0,
                     "description": f"{month}월 {day}일 {region} 지역에서 열리는 러닝 대회입니다.",
-                    "url": "",
+                    "url": official_url,
                 }
             )
         i += 1
@@ -218,10 +326,11 @@ def fetch_remote_schedule(source_url: str) -> list[dict[str, Any]]:
         resp.encoding = resp.apparent_encoding or "utf-8"
 
     soup = BeautifulSoup(resp.text, "html.parser")
-    rows = parse_table_rows(soup)
+    detail_budget = [40]  # 실행 시간 보호를 위해 소스당 상세 페이지 최대 40건 조회
+    rows = parse_table_rows(soup, source_url, detail_budget)
     if rows:
         return rows
-    return parse_card_blocks(soup)
+    return parse_card_blocks(soup, source_url, detail_budget)
 
 
 def merge_races(
@@ -251,6 +360,57 @@ def merge_races(
     return merged
 
 
+def normalize_title_key(title: str) -> str:
+    cleaned = re.sub(r"20\d{2}|제\d+회", "", title)
+    return re.sub(r"[^가-힣a-zA-Z0-9]", "", cleaned).lower()
+
+
+def fetch_remote_ratings(rating_url: str) -> dict[str, tuple[float, int]]:
+    headers = {"User-Agent": "RunningInfoBot/1.0"}
+    resp = requests.get(rating_url, headers=headers, timeout=15)
+    resp.raise_for_status()
+    if resp.encoding is None or resp.encoding.lower() == "iso-8859-1":
+        resp.encoding = resp.apparent_encoding or "utf-8"
+
+    soup = BeautifulSoup(resp.text, "html.parser")
+    ratings: dict[str, tuple[float, int]] = {}
+    for row in soup.select("table tr"):
+        cols = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
+        if len(cols) < 4:
+            continue
+        title = cols[1].strip()
+        if len(title) < 2:
+            continue
+        try:
+            score = float(re.sub(r"[^0-9.]", "", cols[2]) or 0)
+            count = int(re.sub(r"[^0-9]", "", cols[3]) or 0)
+        except ValueError:
+            continue
+        if count <= 0 or score <= 0:
+            continue
+        if score > 5.0:
+            score = round(score / 2.0, 2)
+        ratings[normalize_title_key(title)] = (round(score, 1), count)
+    return ratings
+
+
+def apply_ratings(races: list[dict[str, Any]], ratings: dict[str, tuple[float, int]]) -> None:
+    if not ratings:
+        return
+    for race in races:
+        key = normalize_title_key(race.get("title", ""))
+        if key in ratings:
+            score, count = ratings[key]
+            race["rating"] = score
+            race["reviewCount"] = count
+        else:
+            for r_key, (score, count) in ratings.items():
+                if key and (key in r_key or r_key in key):
+                    race["rating"] = score
+                    race["reviewCount"] = count
+                    break
+
+
 def main() -> None:
     existing = load_existing_races()
     raw_urls = os.environ.get("RACE_SOURCE_URL", "").strip()
@@ -263,12 +423,23 @@ def main() -> None:
         for url in urls:
             try:
                 items = fetch_remote_schedule(url)
-                print(f"[INFO] Collected {len(items)} races from {url}")
+                with_url = sum(1 for x in items if x.get("url"))
+                print(f"[INFO] Collected {len(items)} races ({with_url} with official URL) from {url}")
                 scraped_all.extend(items)
             except Exception as exc:
                 print(f"[WARN] Failed to fetch {url}: {exc}")
 
     final_races = merge_races(existing, scraped_all)
+
+    rating_url = os.environ.get("RACE_RATING_URL", "").strip()
+    if rating_url:
+        try:
+            rating_map = fetch_remote_ratings(rating_url)
+            apply_ratings(final_races, rating_map)
+            print(f"[INFO] Applied {len(rating_map)} real race ratings from RACE_RATING_URL")
+        except Exception as exc:
+            print(f"[WARN] Failed to fetch RACE_RATING_URL: {exc}")
+
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "updatedAt": datetime.now(KST).isoformat(),

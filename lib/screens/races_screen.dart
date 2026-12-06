@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/races_data.dart';
 import '../models/race.dart';
 import '../services/race_repository.dart';
+import '../services/firebase_rating_service.dart';
 import '../widgets/common_widgets.dart';
 
 class RacesScreen extends StatefulWidget {
@@ -26,10 +28,12 @@ class _RacesScreenState extends State<RacesScreen> {
   String _sortBy = '월별';
 
   final RaceRepository _repository = RaceRepository();
+  final FirebaseRatingService _ratingService = FirebaseRatingService();
   List<Race> _races = kInitialRaces;
   bool _isSyncing = false;
   Set<String> _favoriteIds = {};
   Map<String, double> _userRatings = {};
+  Map<String, RaceRatingStat> _firebaseStats = {};
 
   static const List<String> _sortOptions = ['평점', '월별', '이름순'];
 
@@ -46,8 +50,12 @@ class _RacesScreenState extends State<RacesScreen> {
       setState(() => _races = cached);
     }
     final (remote, synced) = await _repository.syncRemoteRaces();
-    if (synced && mounted) {
-      setState(() => _races = remote);
+    final stats = await _ratingService.fetchAllRatingStats();
+    if (mounted) {
+      setState(() {
+        if (synced) _races = remote;
+        if (stats.isNotEmpty) _firebaseStats = stats;
+      });
     }
   }
 
@@ -55,9 +63,11 @@ class _RacesScreenState extends State<RacesScreen> {
     if (_isSyncing) return;
     setState(() => _isSyncing = true);
     final (remote, synced) = await _repository.syncRemoteRaces();
+    final stats = await _ratingService.fetchAllRatingStats();
     if (!mounted) return;
     setState(() {
       _races = remote;
+      if (stats.isNotEmpty) _firebaseStats = stats;
       _isSyncing = false;
       _onlyFavorites = false;
       _selectedRegion = '전체';
@@ -110,9 +120,21 @@ class _RacesScreenState extends State<RacesScreen> {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_ratingPrefKey, jsonEncode(_userRatings));
+
+    final ok = await _ratingService.submitRating(raceId, rating);
+    if (ok) {
+      final stats = await _ratingService.fetchAllRatingStats();
+      if (mounted && stats.isNotEmpty) {
+        setState(() => _firebaseStats = stats);
+      }
+    }
   }
 
   (double?, int) _effectiveRating(Race race) {
+    final sb = _firebaseStats[race.id];
+    if (sb != null) {
+      return (sb.avgRating, sb.reviewCount);
+    }
     final userRating = _userRatings[race.id];
     if (userRating == null) {
       return (race.rating, race.reviewCount);
@@ -145,6 +167,22 @@ class _RacesScreenState extends State<RacesScreen> {
       list.sort((a, b) => a.month.compareTo(b.month));
     }
     return list;
+  }
+
+  Future<void> _openOfficialWebsite(Race race) async {
+    final target = race.url.trim();
+    if (target.isEmpty) return;
+    final uri = Uri.tryParse(target);
+    if (uri == null) return;
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('웹페이지를 열 수 없습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _openRaceDetail(Race race) {
@@ -224,6 +262,31 @@ class _RacesScreenState extends State<RacesScreen> {
                         fontSize: 14,
                         height: 1.5,
                         color: Color(0xFF333333),
+                      ),
+                    ),
+                  ],
+                  if (race.url.trim().isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openOfficialWebsite(race),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text(
+                          '공식 홈페이지 이동',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _purpleDark,
+                          side: const BorderSide(color: _purpleDark),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
                   ],
