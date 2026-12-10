@@ -62,8 +62,25 @@ class StyledDropdown<T> extends StatelessWidget {
     this.textColor = Colors.white,
   });
 
+  Widget _unwrapAlign(Widget w) {
+    if (w is Align && w.child != null) {
+      return w.child!;
+    }
+    return w;
+  }
+
+  DropdownMenuItem<T>? _findSelectedItem() {
+    for (final item in items) {
+      if (item.value == value) {
+        return item;
+      }
+    }
+    return null;
+  }
+
   Future<void> _openBottomSheet(BuildContext context) async {
     if (items.isEmpty) return;
+    final selectedItem = _findSelectedItem();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -94,12 +111,17 @@ class StyledDropdown<T> extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(
-                    hint ?? '항목 선택',
+                  child: DefaultTextStyle.merge(
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF181A2A),
+                    ),
+                    child: Center(
+                      child: selectedItem != null
+                          ? _unwrapAlign(selectedItem.child)
+                          : Text(hint ?? '선택'),
                     ),
                   ),
                 ),
@@ -131,8 +153,10 @@ class StyledDropdown<T> extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
+                                const SizedBox(width: 24),
                                 Expanded(
                                   child: DefaultTextStyle.merge(
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: isSelected
@@ -142,15 +166,21 @@ class StyledDropdown<T> extends StatelessWidget {
                                           ? const Color(0xFF5B5CE6)
                                           : const Color(0xFF181A2A),
                                     ),
-                                    child: item.child,
+                                    child: Center(
+                                      child: _unwrapAlign(item.child),
+                                    ),
                                   ),
                                 ),
-                                if (isSelected)
-                                  const Icon(
-                                    Icons.check_rounded,
-                                    color: Color(0xFF5B5CE6),
-                                    size: 20,
-                                  ),
+                                SizedBox(
+                                  width: 24,
+                                  child: isSelected
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          color: Color(0xFF5B5CE6),
+                                          size: 20,
+                                        )
+                                      : null,
+                                ),
                               ],
                             ),
                           ),
@@ -169,13 +199,7 @@ class StyledDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    DropdownMenuItem<T>? selectedItem;
-    for (final item in items) {
-      if (item.value == value) {
-        selectedItem = item;
-        break;
-      }
-    }
+    final selectedItem = _findSelectedItem();
 
     return Material(
       color: Colors.transparent,
@@ -192,24 +216,28 @@ class StyledDropdown<T> extends StatelessWidget {
           ),
           child: Row(
             children: [
+              const SizedBox(width: 20),
               Expanded(
                 child: selectedItem != null
                     ? DefaultTextStyle.merge(
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: textColor,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
-                        child: selectedItem.child,
+                        child: Center(
+                          child: _unwrapAlign(selectedItem.child),
+                        ),
                       )
-                    : Align(
-                        alignment: Alignment.centerRight,
+                    : Center(
                         child: Text(
                           hint ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: textColor.withOpacity(0.65),
                             fontSize: 15,
@@ -218,7 +246,6 @@ class StyledDropdown<T> extends StatelessWidget {
                         ),
                       ),
               ),
-              const SizedBox(width: 4),
               Icon(
                 Icons.expand_more_rounded,
                 color: textColor,
