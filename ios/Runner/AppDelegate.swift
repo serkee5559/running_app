@@ -195,9 +195,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let startDate = Date(timeIntervalSince1970: Double(startMs) / 1000.0)
     let endDate = startDate.addingTimeInterval(Double(durationSec))
-    let searchStart = startDate.addingTimeInterval(-10)
-    let searchEnd = startDate.addingTimeInterval(10)
-    let workoutPredicate = HKQuery.predicateForSamples(withStart: searchStart, end: searchEnd, options: .strictStartDate)
+    let searchStart = startDate.addingTimeInterval(-15)
+    let searchEnd = startDate.addingTimeInterval(15)
+    let workoutPredicate = HKQuery.predicateForSamples(withStart: searchStart, end: searchEnd, options: [])
 
     let workoutQuery = HKSampleQuery(
       sampleType: HKObjectType.workoutType(),
@@ -212,17 +212,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       })
 
       if let workout = matchedWorkout {
+        let preferredBundleId = workout.sourceRevision.source.bundleIdentifier
         self.fetchRouteSplits(for: workout) { routeSplits in
           if !routeSplits.isEmpty {
             DispatchQueue.main.async { result(routeSplits) }
             return
           }
-          self.fetchDistanceSampleSplits(startDate: workout.startDate, endDate: workout.endDate) { sampleSplits in
+          self.fetchDistanceSampleSplits(
+            startDate: workout.startDate,
+            endDate: workout.endDate,
+            preferredBundleId: preferredBundleId
+          ) { sampleSplits in
             DispatchQueue.main.async { result(sampleSplits) }
           }
         }
       } else {
-        self.fetchDistanceSampleSplits(startDate: startDate, endDate: endDate) { sampleSplits in
+        self.fetchDistanceSampleSplits(
+          startDate: startDate,
+          endDate: endDate,
+          preferredBundleId: nil
+        ) { sampleSplits in
           DispatchQueue.main.async { result(sampleSplits) }
         }
       }
@@ -240,25 +249,37 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) { [weak self] _, samples, _, _, _ in
       guard let self = self,
             let routes = samples as? [HKWorkoutRoute],
-            let route = routes.first else {
+            !routes.isEmpty else {
         completion([])
         return
       }
 
       var allLocations: [CLLocation] = []
-      let locQuery = HKWorkoutRouteQuery(route: route) { _, locationsOrNil, done, error in
-        if error != nil {
-          if done { completion([]) }
-          return
+      let group = DispatchGroup()
+      let lock = NSLock()
+
+      for route in routes {
+        group.enter()
+        let locQuery = HKWorkoutRouteQuery(route: route) { _, locationsOrNil, done, error in
+          if error != nil {
+            if done { group.leave() }
+            return
+          }
+          if let locs = locationsOrNil {
+            lock.lock()
+            allLocations.append(contentsOf: locs)
+            lock.unlock()
+          }
+          if done {
+            group.leave()
+          }
         }
-        if let locs = locationsOrNil {
-          allLocations.append(contentsOf: locs)
-        }
-        if done {
-          completion(self.buildSplitsFromLocations(allLocations))
-        }
+        self.healthStore.execute(locQuery)
       }
-      self.healthStore.execute(locQuery)
+
+      group.notify(queue: .global(qos: .userInitiated)) {
+        completion(self.buildSplitsFromLocations(allLocations))
+      }
     }
     self.healthStore.execute(routeQuery)
   }
@@ -270,6 +291,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var splits: [[String: Any]] = []
     var bucketDist = 0.0
     var bucketDur = 0.0
+    var cumulativeArrivalSec = 0.0
     var splitIndex = 1
 
     for i in 1..<locations.count {
@@ -284,10 +306,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let needed = 1000.0 - bucketDist
         let ratio = min(1.0, max(0.0, needed / remDist))
         let usedDur = remDur * ratio
+        let splitDur = bucketDur + usedDur
+        cumulativeArrivalSec += splitDur
         splits.append([
           "km": splitIndex,
           "distanceMeters": 1000.0,
-          "durationSec": bucketDur + usedDur,
+          "durationSec": splitDur,
+          "arrivalSec": cumulativeArrivalSec,
         ])
         splitIndex += 1
         bucketDist = 0.0
@@ -300,21 +325,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     if bucketDist >= 50.0 && bucketDur > 0 {
+      cumulativeArrivalSec += bucketDur
       splits.append([
         "km": splitIndex,
         "distanceMeters": bucketDist,
         "durationSec": bucketDur,
+        "arrivalSec": cumulativeArrivalSec,
       ])
     }
     return splits.count >= 2 ? splits : []
   }
 
-  private func fetchDistanceSampleSplits(startDate: Date, endDate: Date, completion: @escaping ([[String: Any]]) -> Void) {
+  private func fetchDistanceSampleSplits(
+    startDate: Date,
+    endDate: Date,
+    preferredBundleId: String?,
+    completion: @escaping ([[String: Any]]) -> Void
+  ) {
     guard let distType = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning) else {
       completion([])
       return
     }
-    let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate, options: .strictStartDate)
+    let queryStart = startDate.addingTimeInterval(-5)
+    let queryEnd = endDate.addingTimeInterval(5)
+    let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryEnd, options: [])
     let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
 
     let query = HKSampleQuery(
@@ -341,8 +375,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       }
 
       var chosenSamples: [HKQuantitySample] = []
-      if let garminEntry = grouped.first(where: { $0.key.lowercased().contains("garmin") && $0.value.count >= 2 }) {
+      if let pref = preferredBundleId,
+         let prefSamples = grouped[pref],
+         prefSamples.count >= 2 {
+        chosenSamples = prefSamples
+      } else if let garminEntry = grouped.first(where: { $0.key.lowercased().contains("garmin") && $0.value.count >= 2 }) {
         chosenSamples = garminEntry.value
+      } else if let stravaEntry = grouped.first(where: { $0.key.lowercased().contains("strava") && $0.value.count >= 2 }) {
+        chosenSamples = stravaEntry.value
       } else if let bestEntry = grouped.max(by: { $0.value.count < $1.value.count }), bestEntry.value.count >= 2 {
         chosenSamples = bestEntry.value
       }
@@ -352,9 +392,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         return
       }
 
-      // 1건의 통짜 거리 샘플(예: 37km 1개)을 임의로 쪼개는 현상 방지
-      let maxSampleDist = chosenSamples.map { $0.quantity.doubleValue(for: .meter()) }.max() ?? 0.0
-      if maxSampleDist >= 1500.0 {
+      // 중복 샘플 제거 및 시간순 정렬
+      var seenKeys = Set<String>()
+      var orderedSamples: [HKQuantitySample] = []
+      for s in chosenSamples.sorted(by: { $0.startDate < $1.startDate }) {
+        let key = "\(Int(s.startDate.timeIntervalSince1970 * 1000))_\(Int(s.endDate.timeIntervalSince1970 * 1000))"
+        if seenKeys.insert(key).inserted {
+          orderedSamples.append(s)
+        }
+      }
+
+      if orderedSamples.count <= 1 {
         completion([])
         return
       }
@@ -362,9 +410,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       var splits: [[String: Any]] = []
       var bucketDist = 0.0
       var bucketDur = 0.0
+      var cumulativeArrivalSec = 0.0
       var splitIndex = 1
 
-      for s in chosenSamples {
+      for s in orderedSamples {
         var remDist = s.quantity.doubleValue(for: .meter())
         var remDur = s.endDate.timeIntervalSince(s.startDate)
         if remDist <= 0 || remDur <= 0 { continue }
@@ -374,11 +423,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
           let ratio = min(1.0, max(0.0, needed / remDist))
           let usedDur = remDur * ratio
           let totalSplitDur = bucketDur + usedDur
+          cumulativeArrivalSec += totalSplitDur
 
           splits.append([
             "km": splitIndex,
             "distanceMeters": 1000.0,
             "durationSec": totalSplitDur,
+            "arrivalSec": cumulativeArrivalSec,
           ])
           splitIndex += 1
           bucketDist = 0.0
@@ -392,10 +443,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       }
 
       if bucketDist >= 50.0 && bucketDur > 0 {
+        cumulativeArrivalSec += bucketDur
         splits.append([
           "km": splitIndex,
           "distanceMeters": bucketDist,
           "durationSec": bucketDur,
+          "arrivalSec": cumulativeArrivalSec,
         ])
       }
 

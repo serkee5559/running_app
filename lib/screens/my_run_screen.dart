@@ -445,24 +445,31 @@ class _MyRunScreenState extends State<MyRunScreen> {
     final secPerKm = (r.durationSeconds / r.distanceKm).round();
     final fullKm = r.distanceKm.floor();
     final maxFull = fullKm > 50 ? 50 : fullKm;
+    int cumulativeSec = 0;
     for (int km = 1; km <= maxFull; km++) {
+      cumulativeSec += secPerKm;
       splits.add(
         RunSplit(
           index: km,
           distanceKm: 1.0,
           durationSeconds: secPerKm,
           paceSecPerKm: secPerKm,
+          arrivalSeconds: cumulativeSec,
         ),
       );
     }
     final remKm = r.distanceKm - fullKm;
     if (remKm >= 0.05) {
+      final remSec = (secPerKm * remKm).round();
+      cumulativeSec += remSec;
       splits.add(
         RunSplit(
           index: fullKm + 1,
           distanceKm: double.parse(remKm.toStringAsFixed(2)),
-          durationSeconds: (secPerKm * remKm).round(),
+          durationSeconds: remSec,
           paceSecPerKm: secPerKm,
+          arrivalSeconds:
+              r.durationSeconds > 0 ? r.durationSeconds : cumulativeSec,
         ),
       );
     }
@@ -1988,6 +1995,7 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
 class _RunSplitBarChart extends StatelessWidget {
   static const Color _tealPrimary = Color(0xFF5B5CE6);
   static const Color _blueAccent = Color(0xFF7C3AED);
+  static const Color _mintAccent = Color(0xFF10B981);
 
   final List<RunSplit> splits;
   final double totalDistanceKm;
@@ -2015,142 +2023,36 @@ class _RunSplitBarChart extends StatelessWidget {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  Widget _buildArrivalTimeFallback() {
-    int cumulativeSec = 0;
-    final List<({String distLabel, String timeLabel})> rows = [];
-    for (int i = 0; i < splits.length; i++) {
-      final s = splits[i];
-      cumulativeSec += s.durationSeconds;
-      final isLastPartial = i == splits.length - 1 && (s.distanceKm - 1.0).abs() >= 0.05;
-      rows.add((
-        distLabel: isLastPartial
-            ? '${totalDistanceKm.toStringAsFixed(2)} km'
-            : '${s.index} km',
-        timeLabel: isLastPartial
-            ? totalDurationFormatted
-            : _formatCumulativeDuration(cumulativeSec),
-      ));
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6F9FC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6ECF2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Text(
-                '구간별 평균 도달 시간',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF141B24),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8EFF6),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  '평균 기준',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF6B7480),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (isLoading)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: _tealPrimary,
-                  ),
-                )
-              else
-                Text(
-                  '평균 $avgPaceFormatted',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: _blueAccent,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE6ECF2)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: rows.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final row = entry.value;
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    border: idx == 0
-                        ? null
-                        : const Border(
-                            top: BorderSide(color: Color(0xFFE6ECF2)),
-                          ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        row.distLabel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF444444),
-                        ),
-                      ),
-                      Text(
-                        row.timeLabel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF141B24),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ],
-      ),
-    );
+  String _formatPaceSec(int secPerKm) {
+    if (secPerKm <= 0) return "--'--\"";
+    final m = secPerKm ~/ 60;
+    final s = secPerKm % 60;
+    return "${m.toString().padLeft(2, '0')}'${s.toString().padLeft(2, '0')}\"";
   }
 
   @override
   Widget build(BuildContext context) {
-    final paces =
-        splits.map((s) => s.paceSecPerKm).where((p) => p > 0).toList();
+    // 도달기록(누적 시간)으로부터 각 1km 구간의 소요시간과 1km당 구간 페이스를 계산
+    final List<({RunSplit split, int arrivalSec, int paceSec})> rows = [];
+    int prevArrivalSec = 0;
+    for (int i = 0; i < splits.length; i++) {
+      final s = splits[i];
+      final arrivalSec =
+          (s.arrivalSeconds != null && s.arrivalSeconds! > prevArrivalSec)
+              ? s.arrivalSeconds!
+              : (prevArrivalSec + s.durationSeconds);
+      final deltaSec = math.max(1, arrivalSec - prevArrivalSec);
+      final paceSec = s.paceSecPerKm > 0
+          ? s.paceSecPerKm
+          : (s.distanceKm > 0 ? (deltaSec / s.distanceKm).round() : 0);
+      rows.add((split: s, arrivalSec: arrivalSec, paceSec: paceSec));
+      prevArrivalSec = arrivalSec;
+    }
+
+    final paces = rows.map((r) => r.paceSec).where((p) => p > 0).toList();
     final fastestPace = paces.isEmpty ? 0 : paces.reduce(math.min);
     final slowestPace = paces.isEmpty ? 0 : paces.reduce(math.max);
     final hasVariation = fastestPace > 0 && slowestPace > fastestPace;
-
-    if (!isMeasured || !hasVariation) {
-      return _buildArrivalTimeFallback();
-    }
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2165,7 +2067,7 @@ class _RunSplitBarChart extends StatelessWidget {
           Row(
             children: [
               const Text(
-                '구간별 평균 이동시간',
+                '1km 구간 페이스 차트',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -2182,7 +2084,7 @@ class _RunSplitBarChart extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  isMeasured ? '실측 구간' : '평균 기준',
+                  isMeasured ? '실측 도달기록' : '평균 도달 기준',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -2211,11 +2113,51 @@ class _RunSplitBarChart extends StatelessWidget {
                 ),
             ],
           ),
+          if (hasVariation) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _mintAccent.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '최고 ${_formatPaceSec(fastestPace)}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF059669),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF0FF),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '최저 ${_formatPaceSec(slowestPace)}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _tealPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           const Row(
             children: [
               SizedBox(
-                width: 44,
+                width: 42,
                 child: Text(
                   '구간',
                   style: TextStyle(
@@ -2226,9 +2168,20 @@ class _RunSplitBarChart extends StatelessWidget {
                 ),
               ),
               SizedBox(
+                width: 52,
+                child: Text(
+                  '도달',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF8A94A0),
+                  ),
+                ),
+              ),
+              SizedBox(
                 width: 54,
                 child: Text(
-                  '이동시간',
+                  '1k 페이스',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -2238,7 +2191,7 @@ class _RunSplitBarChart extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  '페이스 비교 (빠를수록 길어짐)',
+                  '페이스 차트',
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     fontSize: 10.5,
@@ -2250,50 +2203,59 @@ class _RunSplitBarChart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          ...splits.map((s) {
+          ...rows.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final row = entry.value;
+            final s = row.split;
             double ratio;
-            if (!hasVariation || s.paceSecPerKm <= 0) {
+            if (!hasVariation || row.paceSec <= 0) {
               ratio = 0.78;
             } else {
               final span = (slowestPace - fastestPace).toDouble();
-              final normalized = (slowestPace - s.paceSecPerKm) / span;
-              ratio = 0.32 + normalized * 0.68;
+              final normalized = (slowestPace - row.paceSec) / span;
+              ratio = 0.30 + normalized * 0.70;
             }
-            final isFastest = hasVariation && s.paceSecPerKm == fastestPace;
+            final isFastest = hasVariation && row.paceSec == fastestPace;
+            final isLastPartial =
+                idx == rows.length - 1 && (s.distanceKm - 1.0).abs() >= 0.05;
+            final distLabel = (s.distanceKm - 1.0).abs() < 0.05
+                ? '${s.index}k'
+                : '+${s.distanceKm.toStringAsFixed(1)}k';
+            final arrivalLabel = isLastPartial
+                ? totalDurationFormatted
+                : _formatCumulativeDuration(row.arrivalSec);
 
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4.5),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 44,
+                    width: 42,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
+                          horizontal: 6,
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
                           color: isFastest
-                              ? _tealPrimary.withOpacity(0.15)
+                              ? _mintAccent.withOpacity(0.14)
                               : Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isFastest
-                                ? _tealPrimary.withOpacity(0.4)
+                                ? _mintAccent.withOpacity(0.45)
                                 : const Color(0xFFE3EAF2),
                           ),
                         ),
                         child: Text(
-                          (s.distanceKm - 1.0).abs() < 0.05
-                              ? '${s.index}'
-                              : '+${s.distanceKm.toStringAsFixed(1)}',
+                          distLabel,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: isFastest
-                                ? _tealPrimary
+                                ? const Color(0xFF059669)
                                 : const Color(0xFF3E4752),
                           ),
                         ),
@@ -2301,15 +2263,26 @@ class _RunSplitBarChart extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
+                    width: 52,
+                    child: Text(
+                      arrivalLabel,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF6B7480),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
                     width: 54,
                     child: Text(
-                      s.paceFormatted,
+                      _formatPaceSec(row.paceSec),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight:
                             isFastest ? FontWeight.w900 : FontWeight.w700,
                         color: isFastest
-                            ? _tealPrimary
+                            ? const Color(0xFF059669)
                             : const Color(0xFF141B24),
                       ),
                     ),
@@ -2338,8 +2311,8 @@ class _RunSplitBarChart extends StatelessWidget {
                                 gradient: LinearGradient(
                                   colors: isFastest
                                       ? const [
-                                          Color(0xFF0A7A6E),
-                                          Color(0xFF19A694),
+                                          Color(0xFF059669),
+                                          Color(0xFF10B981),
                                         ]
                                       : const [_tealPrimary, _blueAccent],
                                 ),

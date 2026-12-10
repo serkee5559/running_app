@@ -9,12 +9,14 @@ class RunSplit {
   final double distanceKm;
   final int durationSeconds;
   final int paceSecPerKm;
+  final int? arrivalSeconds;
 
   const RunSplit({
     required this.index,
     required this.distanceKm,
     required this.durationSeconds,
     required this.paceSecPerKm,
+    this.arrivalSeconds,
   });
 
   String get paceFormatted {
@@ -291,7 +293,7 @@ class HealthSyncService {
   }
 
   Future<List<RunSplit>?> fetchWorkoutSplits(RunRecord record) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return null;
+    if (kIsWeb) return null;
     if (!record.id.startsWith('health_')) return null;
 
     final startMs = _extractHealthStartMs(record.id);
@@ -299,37 +301,172 @@ class HealthSyncService {
       return null;
     }
 
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final raw = await _iosHealthChannel
+            .invokeListMethod<dynamic>('fetchWorkoutSplits', {
+              'startMs': startMs,
+              'durationSec': record.durationSeconds,
+            })
+            .timeout(const Duration(seconds: 10));
+
+        if (raw == null || raw.isEmpty) return null;
+
+        final List<RunSplit> splits = [];
+        double prevArrival = 0.0;
+        for (final item in raw) {
+          if (item is! Map) continue;
+          final km = (item['km'] as num?)?.toInt() ?? 0;
+          final distMeters = (item['distanceMeters'] as num?)?.toDouble() ?? 0.0;
+          final arrivalSec = (item['arrivalSec'] as num?)?.toDouble();
+          final rawDurSec = (item['durationSec'] as num?)?.toDouble() ?? 0.0;
+          final durSec = (arrivalSec != null && arrivalSec > prevArrival)
+              ? (arrivalSec - prevArrival)
+              : rawDurSec;
+          if (arrivalSec != null && arrivalSec > prevArrival) {
+            prevArrival = arrivalSec;
+          } else {
+            prevArrival += durSec;
+          }
+          if (km <= 0 || distMeters <= 0 || durSec <= 0) continue;
+
+          final distKm = distMeters / 1000.0;
+          final paceSecPerKm = (durSec / distKm).round();
+          splits.add(
+            RunSplit(
+              index: km,
+              distanceKm: distKm,
+              durationSeconds: durSec.round(),
+              paceSecPerKm: paceSecPerKm,
+              arrivalSeconds: prevArrival.round(),
+            ),
+          );
+        }
+
+        if (splits.length < 2) return null;
+        return splits;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _fetchAndroidHealthConnectSplits(record, startMs);
+    }
+
+    return null;
+  }
+
+  Future<List<RunSplit>?> _fetchAndroidHealthConnectSplits(
+    RunRecord record,
+    int startMs,
+  ) async {
     try {
-      final raw = await _iosHealthChannel
-          .invokeListMethod<dynamic>('fetchWorkoutSplits', {
-            'startMs': startMs,
-            'durationSec': record.durationSeconds,
-          })
+      final health = Health();
+      await health.configure(useHealthConnectIfAvailable: true);
+      final startTime =
+          DateTime.fromMillisecondsSinceEpoch(startMs).subtract(const Duration(seconds: 5));
+      final endTime = DateTime.fromMillisecondsSinceEpoch(startMs)
+          .add(Duration(seconds: record.durationSeconds + 5));
+
+      final distPoints = await health
+          .getHealthDataFromTypes(
+            types: const [HealthDataType.DISTANCE_WALKING_RUNNING],
+            startTime: startTime,
+            endTime: endTime,
+          )
           .timeout(const Duration(seconds: 10));
 
-      if (raw == null || raw.isEmpty) return null;
+      if (distPoints.length <= 1) return null;
+
+      final Map<String, List<HealthDataPoint>> grouped = {};
+      for (final dp in distPoints) {
+        grouped.putIfAbsent(dp.sourceName, () => []).add(dp);
+      }
+
+      List<HealthDataPoint> chosen = [];
+      final targetSource = record.source.toLowerCase();
+      for (final entry in grouped.entries) {
+        final keyLower = entry.key.toLowerCase();
+        if (entry.value.length >= 2 &&
+            ((targetSource == 'garmin' && keyLower.contains('garmin')) ||
+                (targetSource == 'strava' && keyLower.contains('strava')))) {
+          chosen = entry.value;
+          break;
+        }
+      }
+      if (chosen.isEmpty) {
+        final sortedEntries = grouped.entries.toList()
+          ..sort((a, b) => b.value.length.compareTo(a.value.length));
+        if (sortedEntries.isNotEmpty && sortedEntries.first.value.length >= 2) {
+          chosen = sortedEntries.first.value;
+        }
+      }
+      if (chosen.length <= 1) return null;
+
+      chosen.sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
+      final seenKeys = <String>{};
+      final ordered = <HealthDataPoint>[];
+      for (final dp in chosen) {
+        final key =
+            '${dp.dateFrom.millisecondsSinceEpoch}_${dp.dateTo.millisecondsSinceEpoch}';
+        if (seenKeys.add(key)) ordered.add(dp);
+      }
+      if (ordered.length <= 1) return null;
 
       final List<RunSplit> splits = [];
-      for (final item in raw) {
-        if (item is! Map) continue;
-        final km = (item['km'] as num?)?.toInt() ?? 0;
-        final distMeters = (item['distanceMeters'] as num?)?.toDouble() ?? 0.0;
-        final durSec = (item['durationSec'] as num?)?.toDouble() ?? 0.0;
-        if (km <= 0 || distMeters <= 0 || durSec <= 0) continue;
+      double bucketDist = 0.0;
+      double bucketDur = 0.0;
+      double cumulativeArrivalSec = 0.0;
+      int splitIndex = 1;
 
-        final paceSecPerKm = (durSec / (distMeters / 1000.0)).round();
+      for (final dp in ordered) {
+        final dv = dp.value;
+        if (dv is! NumericHealthValue) continue;
+        double remDist = dv.numericValue.toDouble();
+        double remDur = dp.dateTo.difference(dp.dateFrom).inMilliseconds / 1000.0;
+        if (remDist <= 0 || remDur <= 0) continue;
+
+        while (bucketDist + remDist >= 1000.0) {
+          final needed = 1000.0 - bucketDist;
+          final ratio = (needed / remDist).clamp(0.0, 1.0);
+          final usedDur = remDur * ratio;
+          final splitDur = bucketDur + usedDur;
+          cumulativeArrivalSec += splitDur;
+          splits.add(
+            RunSplit(
+              index: splitIndex,
+              distanceKm: 1.0,
+              durationSeconds: splitDur.round(),
+              paceSecPerKm: splitDur.round(),
+              arrivalSeconds: cumulativeArrivalSec.round(),
+            ),
+          );
+          splitIndex++;
+          bucketDist = 0.0;
+          bucketDur = 0.0;
+          remDist -= needed;
+          remDur -= usedDur;
+        }
+        bucketDist += remDist;
+        bucketDur += remDur;
+      }
+
+      if (bucketDist >= 50.0 && bucketDur > 0) {
+        cumulativeArrivalSec += bucketDur;
+        final distKm = bucketDist / 1000.0;
         splits.add(
           RunSplit(
-            index: km,
-            distanceKm: distMeters / 1000.0,
-            durationSeconds: durSec.round(),
-            paceSecPerKm: paceSecPerKm,
+            index: splitIndex,
+            distanceKm: distKm,
+            durationSeconds: bucketDur.round(),
+            paceSecPerKm: (bucketDur / distKm).round(),
+            arrivalSeconds: cumulativeArrivalSec.round(),
           ),
         );
       }
 
-      if (splits.length < 2) return null;
-      return splits;
+      return splits.length >= 2 ? splits : null;
     } catch (_) {
       return null;
     }
