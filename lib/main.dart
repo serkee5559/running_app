@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/calculators_screen.dart';
 import 'screens/my_run_screen.dart';
 import 'screens/races_screen.dart';
+import 'screens/run_tracker_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/firebase_run_service.dart';
 import 'services/kakao_auth_service.dart';
@@ -53,7 +54,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  int _currentIndex = 1; // 계산기 기본 진입
+  int _currentIndex = 2; // 계산기 기본 진입
   int _settingsVersion = 0;
 
   @override
@@ -62,13 +63,30 @@ class _MainShellState extends State<MainShell> {
     KakaoAuthService().syncSavedProfileIfLoggedIn();
   }
 
-  static final List<_MenuItem> _menus = [
+  late final List<_MenuItem> _menus = [
     _MenuItem(
       title: '나의 달리기',
       shortLabel: '나의 달리기',
       icon: Icons.directions_run,
       accentColor: AppColors.teal,
       builder: (key) => MyRunScreen(key: key),
+    ),
+    _MenuItem(
+      title: '러닝',
+      shortLabel: '러닝',
+      icon: Icons.gps_fixed_rounded,
+      accentColor: AppColors.teal,
+      builder: (key) => RunTrackerScreen(
+        key: key,
+        onRunSaved: () {
+          if (mounted) {
+            setState(() {
+              _settingsVersion++;
+              _currentIndex = 0;
+            });
+          }
+        },
+      ),
     ),
     _MenuItem(
       title: '계산기',
@@ -251,7 +269,7 @@ class _MainShellState extends State<MainShell> {
         child: Transform.translate(
           offset: const Offset(0, 8),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(32, 0, 32, 4),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
