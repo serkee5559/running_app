@@ -1,6 +1,6 @@
 {
-    "name": "running_app",
-    "short_name": "running_app",
+    "name": "달리고 - 페이스 계산기 & 대회정보",
+    "short_name": "달리고",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

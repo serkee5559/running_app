@@ -9,6 +9,7 @@ class Race {
   final int reviewCount;
   final String description;
   final String url;
+  final bool isOverseas;
 
   const Race({
     required this.id,
@@ -21,6 +22,7 @@ class Race {
     this.reviewCount = 0,
     this.description = '',
     this.url = '',
+    this.isOverseas = false,
   });
 
   factory Race.fromJson(Map<String, dynamic> json) {
@@ -35,6 +37,7 @@ class Race {
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
       description: json['description'] as String? ?? '',
       url: json['url'] as String? ?? '',
+      isOverseas: json['isOverseas'] as bool? ?? false,
     );
   }
 
@@ -49,6 +52,7 @@ class Race {
         'reviewCount': reviewCount,
         'description': description,
         'url': url,
+        'isOverseas': isOverseas,
       };
 
   Race copyWith({
@@ -66,6 +70,7 @@ class Race {
       reviewCount: reviewCount ?? this.reviewCount,
       description: description,
       url: url,
+      isOverseas: isOverseas,
     );
   }
 }

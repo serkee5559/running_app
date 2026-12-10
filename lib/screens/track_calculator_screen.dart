@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
 
@@ -10,10 +11,10 @@ class TrackCalculatorScreen extends StatefulWidget {
 }
 
 class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
-  static const Color _brickRed = Color(0xFFB53B24);
-  static const Color _darkBrick = Color(0xFF7D2514);
-  static const Color _lightTab = Color(0xFFFADDD6);
-  static const Color _footerBg = Color(0xFFDE7A64);
+  static const Color _brickRed = Color(0xFF0F8B7D);
+  static const Color _darkBrick = Color(0xFF084F47);
+  static const Color _lightTab = Color(0xFFDDF2EF);
+  static const Color _footerBg = Color(0xFF17A595);
 
   int _tabIndex = 0; // 0: 1rap, 1: 거리/시간, 2: 페이스
 
@@ -45,6 +46,12 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
       setState(() {
         _result = RunningMath.calculateTrackFrom1Lap(_lapSeconds!);
       });
+      FirebaseUserService.logAppUsage(
+        type: 'calculator_use',
+        target: 'track',
+        counterField: 'trackCalcCount',
+        metadata: {'mode': '1rap', 'lapSeconds': _lapSeconds},
+      );
     } else if (_tabIndex == 1) {
       final km = _distInt + (_distDec / 10.0);
       final totalSec = _durHour * 3600 + _durMin * 60 + _durSec;
@@ -58,6 +65,16 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
           totalSeconds: totalSec,
         );
       });
+      FirebaseUserService.logAppUsage(
+        type: 'calculator_use',
+        target: 'track',
+        counterField: 'trackCalcCount',
+        metadata: {
+          'mode': 'distance_time',
+          'distanceKm': km,
+          'totalSeconds': totalSec,
+        },
+      );
     } else {
       if (_paceMin == null || _paceSec == null || _lapsCount == null) {
         _showInputHint('페이스와 Laps를 선택해 주세요.');
@@ -70,6 +87,16 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
           laps: _lapsCount!,
         );
       });
+      FirebaseUserService.logAppUsage(
+        type: 'calculator_use',
+        target: 'track',
+        counterField: 'trackCalcCount',
+        metadata: {
+          'mode': 'pace',
+          'paceSecPerKm': paceSec,
+          'laps': _lapsCount,
+        },
+      );
     }
   }
 
@@ -91,7 +118,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
       child: Column(
         children: [
           Container(

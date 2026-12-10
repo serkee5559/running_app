@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
 
@@ -200,6 +201,16 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
 
     if (saveToHistory) {
       _saveHistory();
+      FirebaseUserService.logAppUsage(
+        type: 'calculator_use',
+        target: 'pace',
+        counterField: 'paceCalcCount',
+        metadata: {
+          'distanceKm': distance,
+          'totalSeconds': totalSec,
+          'pace': RunningMath.formatPrime(res.secPerKm),
+        },
+      );
     }
   }
 
@@ -208,7 +219,7 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
     final presets = _presetsByTab[_selectedTabIndex];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
       child: Column(
         children: [
           Container(

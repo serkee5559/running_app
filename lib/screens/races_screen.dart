@@ -6,6 +6,7 @@ import '../data/races_data.dart';
 import '../models/race.dart';
 import '../services/race_repository.dart';
 import '../services/firebase_rating_service.dart';
+import '../services/firebase_run_service.dart';
 import '../widgets/common_widgets.dart';
 
 class RacesScreen extends StatefulWidget {
@@ -16,13 +17,14 @@ class RacesScreen extends StatefulWidget {
 }
 
 class _RacesScreenState extends State<RacesScreen> {
-  static const Color _purpleDark = Color(0xFF7B4EC4);
-  static const Color _purpleLight = Color(0xFFA47EE5);
-  static const Color _badgeBg = Color(0xFFF3ECFC);
-  static const Color _titlePurple = Color(0xFF4A2587);
+  static const Color _purpleDark = Color(0xFF0F8B7D);
+  static const Color _purpleLight = Color(0xFF427EE0);
+  static const Color _badgeBg = Color(0xFFE8F5F3);
+  static const Color _titlePurple = Color(0xFF111B2B);
   static const String _favPrefKey = 'favorite_races_v1';
   static const String _ratingPrefKey = 'user_race_ratings_v1';
 
+  bool _isOverseasTab = false;
   bool _onlyFavorites = false;
   String _selectedRegion = '전체';
   String _sortBy = '월별';
@@ -30,6 +32,7 @@ class _RacesScreenState extends State<RacesScreen> {
   final RaceRepository _repository = RaceRepository();
   final FirebaseRatingService _ratingService = FirebaseRatingService();
   List<Race> _races = kInitialRaces;
+  List<Race> _overseasRaces = [];
   bool _isSyncing = false;
   Set<String> _favoriteIds = {};
   Map<String, double> _userRatings = {};
@@ -45,15 +48,28 @@ class _RacesScreenState extends State<RacesScreen> {
   }
 
   Future<void> _loadInitialRaces() async {
-    final cached = await _repository.loadCachedOrInitial();
-    if (mounted) {
-      setState(() => _races = cached);
-    }
-    final (remote, synced) = await _repository.syncRemoteRaces();
-    final stats = await _ratingService.fetchAllRatingStats();
+    final cachedDomestic = await _repository.loadCachedOrInitial();
+    final cachedOverseas = await _repository.loadCachedOrInitialOverseas();
     if (mounted) {
       setState(() {
-        if (synced) _races = remote;
+        _races = cachedDomestic;
+        _overseasRaces = cachedOverseas;
+      });
+    }
+    final results = await Future.wait([
+      _repository.syncRemoteRaces(),
+      _repository.syncOverseasRaces(),
+      _ratingService.fetchAllRatingStats(),
+    ]);
+    final (remoteDomestic, syncedDomestic) = results[0] as (List<Race>, bool);
+    final (remoteOverseas, syncedOverseas) = results[1] as (List<Race>, bool);
+    final stats = results[2] as Map<String, RaceRatingStat>;
+    if (mounted) {
+      setState(() {
+        if (syncedDomestic) _races = remoteDomestic;
+        if (syncedOverseas || remoteOverseas.isNotEmpty) {
+          _overseasRaces = remoteOverseas;
+        }
         if (stats.isNotEmpty) _firebaseStats = stats;
       });
     }
@@ -62,23 +78,33 @@ class _RacesScreenState extends State<RacesScreen> {
   Future<void> _refreshRaces() async {
     if (_isSyncing) return;
     setState(() => _isSyncing = true);
-    final (remote, synced) = await _repository.syncRemoteRaces();
-    final stats = await _ratingService.fetchAllRatingStats();
+    final results = await Future.wait([
+      _repository.syncRemoteRaces(),
+      _repository.syncOverseasRaces(),
+      _ratingService.fetchAllRatingStats(),
+    ]);
+    final (remoteDomestic, syncedDomestic) = results[0] as (List<Race>, bool);
+    final (remoteOverseas, syncedOverseas) = results[1] as (List<Race>, bool);
+    final stats = results[2] as Map<String, RaceRatingStat>;
     if (!mounted) return;
     setState(() {
-      _races = remote;
+      _races = remoteDomestic;
+      _overseasRaces = remoteOverseas;
       if (stats.isNotEmpty) _firebaseStats = stats;
       _isSyncing = false;
       _onlyFavorites = false;
       _selectedRegion = '전체';
-      _sortBy = '평점';
+      _sortBy = '월별';
     });
+    final synced = _isOverseasTab ? syncedOverseas : syncedDomestic;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           synced
-              ? '최신 대회 정보를 동기화했습니다.'
-              : '원격 URL 미설정 또는 오프라인 상태로 로컬 데이터를 표시합니다.',
+              ? (_isOverseasTab
+                  ? '최신 해외 대회 일정을 스크래핑했습니다.'
+                  : '최신 국내 대회 정보를 동기화했습니다.')
+              : '네트워크 연결을 확인해 주세요. 저장된 목록을 표시합니다.',
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -103,15 +129,24 @@ class _RacesScreenState extends State<RacesScreen> {
   }
 
   Future<void> _toggleFavorite(String raceId) async {
+    bool added = false;
     setState(() {
       if (_favoriteIds.contains(raceId)) {
         _favoriteIds.remove(raceId);
       } else {
         _favoriteIds.add(raceId);
+        added = true;
       }
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_favPrefKey, _favoriteIds.toList());
+    if (added) {
+      FirebaseUserService.logAppUsage(
+        type: 'race_favorite',
+        target: raceId,
+        counterField: 'favoriteRaceCount',
+      );
+    }
   }
 
   Future<void> _saveUserRating(String raceId, double rating) async {
@@ -120,6 +155,12 @@ class _RacesScreenState extends State<RacesScreen> {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_ratingPrefKey, jsonEncode(_userRatings));
+
+    FirebaseUserService.logAppUsage(
+      type: 'race_rating',
+      target: raceId,
+      metadata: {'rating': rating},
+    );
 
     final ok = await _ratingService.submitRating(raceId, rating);
     if (ok) {
@@ -146,10 +187,24 @@ class _RacesScreenState extends State<RacesScreen> {
     return (newAvg, newCount);
   }
 
+  List<String> get _regionOptions {
+    if (!_isOverseasTab) return kRaceRegions;
+    final countries = _overseasRaces
+        .map((r) => r.region)
+        .where((r) => r.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return ['전체', ...countries];
+  }
+
   List<Race> get _filteredRaces {
-    final list = _races.where((r) {
+    final source = _isOverseasTab ? _overseasRaces : _races;
+    final options = _regionOptions;
+    final activeRegion = options.contains(_selectedRegion) ? _selectedRegion : '전체';
+    final list = source.where((r) {
       if (_onlyFavorites && !_favoriteIds.contains(r.id)) return false;
-      if (_selectedRegion != '전체' && r.region != _selectedRegion) return false;
+      if (activeRegion != '전체' && r.region != activeRegion) return false;
       return true;
     }).toList();
 
@@ -194,6 +249,12 @@ class _RacesScreenState extends State<RacesScreen> {
   }
 
   void _openRaceDetail(Race race) {
+    FirebaseUserService.logAppUsage(
+      type: 'race_view',
+      target: race.id,
+      counterField: 'raceViewCount',
+      metadata: {'title': race.title},
+    );
     final (avg, count) = _effectiveRating(race);
     double selectedRating = _userRatings[race.id] ?? 5.0;
 
@@ -247,7 +308,7 @@ class _RacesScreenState extends State<RacesScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '일정: ${race.dateText}  |  지역: ${race.region}',
+                    '일정: ${race.dateText}  |  ${race.isOverseas ? '국가' : '지역'}: ${race.region}',
                     style: const TextStyle(
                       fontSize: 14,
                       color: Color(0xFF555555),
@@ -282,7 +343,9 @@ class _RacesScreenState extends State<RacesScreen> {
                       icon: const Icon(Icons.open_in_new, size: 18),
                       label: Text(
                         race.url.trim().isNotEmpty
-                            ? '공식 홈페이지 바로가기'
+                            ? (race.isOverseas
+                                ? '마라톤GO 상세 보기'
+                                : '공식 홈페이지 바로가기')
                             : '공식 홈페이지 바로가기 (주소 미수집)',
                         style: const TextStyle(
                           fontSize: 15,
@@ -364,9 +427,52 @@ class _RacesScreenState extends State<RacesScreen> {
     );
   }
 
+  Widget _buildScopeTab({required String label, required bool isOverseas}) {
+    final selected = _isOverseasTab == isOverseas;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          if (_isOverseasTab != isOverseas) {
+            setState(() {
+              _isOverseasTab = isOverseas;
+              _selectedRegion = '전체';
+            });
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [_purpleDark, _purpleLight],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  )
+                : null,
+            color: selected ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : const Color(0xFF5A6A7E),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final races = _filteredRaces;
+    final regionOptions = _regionOptions;
+    final activeRegion =
+        regionOptions.contains(_selectedRegion) ? _selectedRegion : '전체';
 
     // Group by month when sorted by month or rating
     final Map<int, List<Race>> byMonth = {};
@@ -377,6 +483,22 @@ class _RacesScreenState extends State<RacesScreen> {
 
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF1F6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                _buildScopeTab(label: '국내 대회', isOverseas: false),
+                _buildScopeTab(label: '해외 대회', isOverseas: true),
+              ],
+            ),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Container(
@@ -429,11 +551,14 @@ class _RacesScreenState extends State<RacesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: StyledDropdown<String>(
-                    value: _selectedRegion,
-                    items: kRaceRegions
+                    value: activeRegion,
+                    items: regionOptions
                         .map((reg) => DropdownMenuItem(
                               value: reg,
-                              child: Text(reg),
+                              child: Text(
+                                reg,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ))
                         .toList(),
                     onChanged: (v) {
@@ -484,8 +609,7 @@ class _RacesScreenState extends State<RacesScreen> {
                   ),
                 )
               : ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
                   itemCount: months.length,
                   itemBuilder: (context, mIdx) {
                     final month = months[mIdx];
@@ -504,7 +628,7 @@ class _RacesScreenState extends State<RacesScreen> {
                             ),
                           ),
                         ),
-                        const Divider(height: 1, color: Color(0xFFE6DCF5)),
+                        const Divider(height: 1, color: Color(0xFFE1EAF2)),
                         ...monthRaces.map((race) {
                           final isFav = _favoriteIds.contains(race.id);
                           final (avg, count) = _effectiveRating(race);
@@ -515,7 +639,7 @@ class _RacesScreenState extends State<RacesScreen> {
                               decoration: const BoxDecoration(
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: Color(0xFFEDE5FA),
+                                    color: Color(0xFFE9F0F6),
                                   ),
                                 ),
                               ),
@@ -527,7 +651,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                       Icons.star,
                                       color: isFav
                                           ? const Color(0xFFF5B400)
-                                          : const Color(0xFFD0BBE9),
+                                          : const Color(0xFFB8C9D9),
                                       size: 24,
                                     ),
                                   ),
@@ -549,7 +673,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                           '${race.distances}  |  ${race.region}',
                                           style: const TextStyle(
                                             fontSize: 12.5,
-                                            color: Color(0xFF9E7CC7),
+                                            color: Color(0xFF5A6A7E),
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -576,7 +700,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF8C62C9),
+                                            color: Color(0xFF0F8B7D),
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -584,7 +708,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                           '$count명 참여',
                                           style: const TextStyle(
                                             fontSize: 10,
-                                            color: Color(0xFFA788D4),
+                                            color: Color(0xFF5A6A7E),
                                           ),
                                         ),
                                       ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
 
@@ -10,8 +11,8 @@ class TreadmillScreen extends StatefulWidget {
 }
 
 class _TreadmillScreenState extends State<TreadmillScreen> {
-  static const Color _panelBg = Color(0xFF2E3546);
-  static const Color _ledYellow = Color(0xFFE8F000);
+  static const Color _panelBg = Color(0xFF152238);
+  static const Color _ledYellow = Color(0xFFDDF834);
   static const Color _ledOff = Color(0xFF282A2E);
 
   int _intPart = 0;
@@ -21,6 +22,16 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
 
   double get _speedKmh => _intPart + (_decPart / 10.0);
 
+  void _logTreadmillUsage() {
+    if (!_hasInput || _speedKmh <= 0) return;
+    FirebaseUserService.logAppUsage(
+      type: 'calculator_use',
+      target: 'treadmill',
+      counterField: 'treadmillCalcCount',
+      metadata: {'speedKmh': _speedKmh},
+    );
+  }
+
   void _adjustSpeed(int deltaTenths) {
     final baseTenths = _hasInput ? (_intPart * 10 + _decPart) : 100;
     final nextTenths = (baseTenths + deltaTenths).clamp(30, 250);
@@ -29,6 +40,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
       _intPart = nextTenths ~/ 10;
       _decPart = nextTenths % 10;
     });
+    _logTreadmillUsage();
   }
 
   void _openNumberPicker({required bool isInteger}) {
@@ -79,6 +91,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           }
                         });
                         Navigator.pop(ctx);
+                        _logTreadmillUsage();
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: selected ? _ledYellow : Colors.black54,
@@ -115,7 +128,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
     final ones = _hasInput ? (_intPart % 10) : null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -147,7 +160,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _editingInt
-                                ? const Color(0xFF3E8BFF)
+                                ? const Color(0xFF427EE0)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -191,7 +204,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: !_editingInt
-                                ? const Color(0xFF3E8BFF)
+                                ? const Color(0xFF427EE0)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -232,6 +245,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                             _decPart = tenths % 10;
                           });
                         },
+                        onChangeEnd: (_) => _logTreadmillUsage(),
                       ),
                     ),
                     IconButton.filledTonal(

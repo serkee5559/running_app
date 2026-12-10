@@ -10,7 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  health: ^10.2.0
   http: ^1.2.1
+  kakao_flutter_sdk_user: ^1.9.5
   shared_preferences: ^2.2.3
   url_launcher: ^6.2.6
 

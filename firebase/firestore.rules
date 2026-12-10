@@ -16,5 +16,19 @@ service cloud.firestore {
         && request.resource.data.rating <= 5;
       allow delete: if false;
     }
+
+    // 사용자별 달리기 기록 및 연동 설정 (카카오 로그인 MVP)
+    // 참고: 정식 서비스 출시 전에는 Firebase Auth(OIDC/Custom Token) 연동 후 request.auth 검증으로 강화하세요.
+    match /users/{userId} {
+      allow read, write: if true;
+
+      match /runs/{runId} {
+        allow read, write: if true;
+      }
+
+      match /activity_logs/{logId} {
+        allow read, write: if true;
+      }
+    }
   }
 }

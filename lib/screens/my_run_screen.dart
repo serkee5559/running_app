@@ -1,0 +1,1624 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/firebase_run_service.dart';
+import '../services/health_sync_service.dart';
+import '../services/kakao_auth_service.dart';
+
+class RunRecord {
+  final String id;
+  final String dateLabel;
+  final String title;
+  final double distanceKm;
+  final int durationSeconds;
+  final String source; // 'Garmin', 'Apple Health', 'Health Connect', '직접 입력'
+
+  const RunRecord({
+    required this.id,
+    required this.dateLabel,
+    required this.title,
+    required this.distanceKm,
+    required this.durationSeconds,
+    required this.source,
+  });
+
+  String get paceFormatted {
+    if (distanceKm <= 0 || durationSeconds <= 0) return "--'--\"";
+    final secPerKm = (durationSeconds / distanceKm).round();
+    final m = secPerKm ~/ 60;
+    final s = secPerKm % 60;
+    return "${m.toString().padLeft(2, '0')}'${s.toString().padLeft(2, '0')}\"";
+  }
+
+  String get durationFormatted {
+    final h = durationSeconds ~/ 3600;
+    final m = (durationSeconds % 3600) ~/ 60;
+    final s = durationSeconds % 60;
+    if (h > 0) {
+      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'dateLabel': dateLabel,
+        'title': title,
+        'distanceKm': distanceKm,
+        'durationSeconds': durationSeconds,
+        'source': source,
+      };
+
+  factory RunRecord.fromJson(Map<String, dynamic> json) => RunRecord(
+        id: json['id'] as String,
+        dateLabel: json['dateLabel'] as String,
+        title: json['title'] as String,
+        distanceKm: (json['distanceKm'] as num).toDouble(),
+        durationSeconds: json['durationSeconds'] as int,
+        source: json['source'] as String? ?? '직접 입력',
+      );
+}
+
+class MyRunScreen extends StatefulWidget {
+  const MyRunScreen({super.key});
+
+  @override
+  State<MyRunScreen> createState() => _MyRunScreenState();
+}
+
+class _MyRunScreenState extends State<MyRunScreen> {
+  static const Color _tealPrimary = Color(0xFF0F8B7D);
+  static const String _recordsKey = 'my_run_records_v1';
+
+  final KakaoAuthService _kakaoAuth = KakaoAuthService();
+  final FirebaseRunService _firebaseRuns = FirebaseRunService();
+
+  KakaoUserProfile? _profile;
+  List<RunRecord> _records = [];
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadState();
+  }
+
+  Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedProfile = await _kakaoAuth.getSavedProfile();
+    final raw = prefs.getString(_recordsKey);
+    List<RunRecord> loaded = [];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        loaded = decoded
+            .map((e) => RunRecord.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (_) {}
+    }
+    loaded = HealthSyncService.deduplicateRunsByPriority(loaded);
+    if (mounted) {
+      setState(() {
+        _profile = savedProfile;
+        _records = loaded;
+      });
+      if (savedProfile != null) {
+        final remoteRuns =
+            await _firebaseRuns.fetchUserRuns(savedProfile.userId);
+        if (mounted && remoteRuns.isNotEmpty) {
+          final mergedMap = <String, RunRecord>{
+            for (final r in loaded) r.id: r,
+          };
+          for (final remote in remoteRuns) {
+            final local = mergedMap[remote.id];
+            if (local == null) {
+              mergedMap[remote.id] = remote;
+            } else if ((remote.source == 'Apple Health' ||
+                    remote.source == 'Health Connect') &&
+                local.source != 'Apple Health' &&
+                local.source != 'Health Connect') {
+              // 로컬에 더 구체적인 출처(Garmin/Strava 등)가 있으면 유지
+              mergedMap[remote.id] = local;
+            } else {
+              mergedMap[remote.id] = remote;
+            }
+          }
+          final merged = HealthSyncService.deduplicateRunsByPriority(
+            mergedMap.values.toList(),
+          );
+          final keptIds = merged.map((r) => r.id).toSet();
+          setState(() => _records = merged);
+          await _saveRecords();
+          for (final remote in remoteRuns) {
+            if (remote.id.startsWith('health_') &&
+                !keptIds.contains(remote.id)) {
+              _firebaseRuns.deleteRun(savedProfile.userId, remote.id);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> _saveRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _recordsKey,
+      jsonEncode(_records.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  void _openAddRecordDialog() {
+    final titleCtrl = TextEditingController(text: '아침 조깅');
+    final distCtrl = TextEditingController(text: '10.0');
+    final minCtrl = TextEditingController(text: '50');
+    final secCtrl = TextEditingController(text: '00');
+    String selectedSource = '직접 입력';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    '러닝 기록 추가',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '운동 이름',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: distCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: const InputDecoration(
+                            labelText: '거리 (km)',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: minCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: '분',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: secCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: '초',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: selectedSource,
+                    decoration: const InputDecoration(
+                      labelText: '출처',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: '직접 입력', child: Text('직접 입력')),
+                      DropdownMenuItem(
+                          value: 'Apple Health', child: Text('Apple 건강')),
+                      DropdownMenuItem(
+                          value: 'Health Connect',
+                          child: Text('Android 헬스 커넥트')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => selectedSource = v);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final dist = double.tryParse(distCtrl.text.trim()) ?? 0;
+                        final mins = int.tryParse(minCtrl.text.trim()) ?? 0;
+                        final secs = int.tryParse(secCtrl.text.trim()) ?? 0;
+                        final totalSec = mins * 60 + secs;
+                        if (dist <= 0 || totalSec <= 0) return;
+
+                        final now = DateTime.now();
+                        final record = RunRecord(
+                          id: now.millisecondsSinceEpoch.toString(),
+                          dateLabel: '${now.month}월 ${now.day}일',
+                          title: titleCtrl.text.trim().isEmpty
+                              ? '러닝'
+                              : titleCtrl.text.trim(),
+                          distanceKm: dist,
+                          durationSeconds: totalSec,
+                          source: selectedSource,
+                        );
+                        setState(() {
+                          _records.insert(0, record);
+                        });
+                        _saveRecords();
+                        if (_profile != null) {
+                          _firebaseRuns.saveRun(_profile!.userId, record);
+                          FirebaseUserService.logAppUsage(
+                            type: 'run_add',
+                            target: record.id,
+                            counterField: 'runAddCount',
+                            metadata: {
+                              'distanceKm': record.distanceKm,
+                              'durationSeconds': record.durationSeconds,
+                              'source': record.source,
+                            },
+                          );
+                        }
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _tealPrimary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        '기록 저장',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _formatDateTimeDetail(RunRecord r) {
+    int? ms;
+    if (r.id.startsWith('health_')) {
+      final parts = r.id.split('_');
+      if (parts.length >= 2) {
+        ms = int.tryParse(parts[1]);
+      }
+    } else {
+      ms = int.tryParse(r.id);
+    }
+    if (ms == null || ms <= 0) return r.dateLabel;
+    final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+    const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+    final wd = weekdays[dt.weekday - 1];
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '${dt.year}.${dt.month.toString().padLeft(2, '0')}.${dt.day.toString().padLeft(2, '0')} ($wd) $hh:$mm';
+  }
+
+  List<RunSplit> _buildEstimatedSplits(RunRecord r) {
+    final List<RunSplit> splits = [];
+    if (r.distanceKm <= 0 || r.durationSeconds <= 0) return splits;
+
+    final secPerKm = (r.durationSeconds / r.distanceKm).round();
+    final fullKm = r.distanceKm.floor();
+    final maxFull = fullKm > 50 ? 50 : fullKm;
+    for (int km = 1; km <= maxFull; km++) {
+      splits.add(
+        RunSplit(
+          index: km,
+          distanceKm: 1.0,
+          durationSeconds: secPerKm,
+          paceSecPerKm: secPerKm,
+        ),
+      );
+    }
+    final remKm = r.distanceKm - fullKm;
+    if (remKm >= 0.05) {
+      splits.add(
+        RunSplit(
+          index: fullKm + 1,
+          distanceKm: double.parse(remKm.toStringAsFixed(2)),
+          durationSeconds: (secPerKm * remKm).round(),
+          paceSecPerKm: secPerKm,
+        ),
+      );
+    }
+    return splits;
+  }
+
+  void _openRecordDetail(RunRecord r) {
+    final avgSpeedKmh = (r.distanceKm > 0 && r.durationSeconds > 0)
+        ? (r.distanceKm / (r.durationSeconds / 3600.0))
+        : 0.0;
+    final estimatedSplits = _buildEstimatedSplits(r);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return _RunDetailSheet(
+          record: r,
+          dateTimeText: _formatDateTimeDetail(r),
+          avgSpeedKmh: avgSpeedKmh,
+          initialSplits: estimatedSplits,
+          onDelete: () async {
+            setState(() {
+              _records.removeWhere((item) => item.id == r.id);
+            });
+            await _saveRecords();
+            if (_profile != null) {
+              await _firebaseRuns.deleteRun(_profile!.userId, r.id);
+            }
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          },
+        );
+      },
+    );
+  }
+
+  DateTime? _extractRecordDate(RunRecord r) {
+    int? ms;
+    if (r.id.startsWith('health_')) {
+      final parts = r.id.split('_');
+      if (parts.length >= 2) {
+        ms = int.tryParse(parts[1]);
+      }
+    } else {
+      ms = int.tryParse(r.id);
+    }
+    if (ms != null && ms > 0) {
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    }
+    final match = RegExp(r'(\d+)월\s*(\d+)일').firstMatch(r.dateLabel);
+    if (match != null) {
+      final m = int.tryParse(match.group(1) ?? '');
+      final d = int.tryParse(match.group(2) ?? '');
+      if (m != null && d != null) {
+        return DateTime(DateTime.now().year, m, d);
+      }
+    }
+    return null;
+  }
+
+  List<DateTime> _availableMonths() {
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+    final set = <String, DateTime>{
+      '${currentMonth.year}-${currentMonth.month}': currentMonth,
+    };
+    for (final r in _records) {
+      final dt = _extractRecordDate(r);
+      if (dt != null) {
+        final key = '${dt.year}-${dt.month}';
+        set[key] = DateTime(dt.year, dt.month);
+      }
+    }
+    final list = set.values.toList()
+      ..sort((a, b) => b.compareTo(a));
+    return list;
+  }
+
+  String _formatTotalDuration(int totalSeconds) {
+    final h = totalSeconds ~/ 3600;
+    final m = (totalSeconds % 3600) ~/ 60;
+    final s = totalSeconds % 60;
+    if (h > 0) {
+      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final months = _availableMonths();
+    final activeMonth = months.any(
+      (m) => m.year == _selectedMonth.year && m.month == _selectedMonth.month,
+    )
+        ? _selectedMonth
+        : months.first;
+
+    final monthRecords = _records.where((r) {
+      final dt = _extractRecordDate(r);
+      return dt != null &&
+          dt.year == activeMonth.year &&
+          dt.month == activeMonth.month;
+    }).toList();
+
+    final totalDist =
+        monthRecords.fold<double>(0, (sum, r) => sum + r.distanceKm);
+    final totalSec =
+        monthRecords.fold<int>(0, (sum, r) => sum + r.durationSeconds);
+    final avgPace = (totalDist > 0 && totalSec > 0)
+        ? RunRecord(
+            id: '',
+            dateLabel: '',
+            title: '',
+            distanceKm: totalDist,
+            durationSeconds: totalSec,
+            source: '',
+          ).paceFormatted
+        : "--'--\"";
+
+    final daysInMonth =
+        DateTime(activeMonth.year, activeMonth.month + 1, 0).day;
+    final Map<int, double> dailyDistances = {};
+    for (final r in monthRecords) {
+      final dt = _extractRecordDate(r);
+      if (dt != null) {
+        dailyDistances[dt.day] = (dailyDistances[dt.day] ?? 0) + r.distanceKm;
+      }
+    }
+    final activeDays = dailyDistances.values.where((v) => v > 0).length;
+    final avgDailyKm = activeDays > 0 ? totalDist / activeDays : 0.0;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 100),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F7FA),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2EBF2)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<DateTime>(
+                          value: activeMonth,
+                          isDense: true,
+                          icon: const Icon(
+                            Icons.expand_more_rounded,
+                            color: _tealPrimary,
+                            size: 20,
+                          ),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1A222C),
+                          ),
+                          items: months
+                              .map(
+                                (m) => DropdownMenuItem<DateTime>(
+                                  value: m,
+                                  child: Text('${m.year}년 ${m.month}월'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _selectedMonth = val);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _openAddRecordDialog,
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        '기록 추가',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        backgroundColor: _tealPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      totalDist.toStringAsFixed(1),
+                      style: const TextStyle(
+                        fontSize: 38,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.0,
+                        height: 1.0,
+                        color: Color(0xFF141B24),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'km',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: _tealPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (avgDailyKm > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF427EE0).withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '1회 평균 ${avgDailyKm.toStringAsFixed(1)} km',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF427EE0),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _MonthlyStatCard(
+                      icon: Icons.directions_run_rounded,
+                      accentColor: _tealPrimary,
+                      value: '${monthRecords.length}회',
+                      label: '러닝 횟수',
+                    ),
+                    const SizedBox(width: 8),
+                    _MonthlyStatCard(
+                      icon: Icons.speed_rounded,
+                      accentColor: const Color(0xFF427EE0),
+                      value: avgPace,
+                      label: '평균 페이스',
+                    ),
+                    const SizedBox(width: 8),
+                    _MonthlyStatCard(
+                      icon: Icons.timer_outlined,
+                      accentColor: const Color(0xFF5A67D8),
+                      value: _formatTotalDuration(totalSec),
+                      label: '누적 시간',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  '일별 거리 추이',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF5C6672),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _MonthlyRunBarChart(
+                  daysInMonth: daysInMonth,
+                  dailyDistances: dailyDistances,
+                  averageKm: avgDailyKm,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${activeMonth.year}년 ${activeMonth.month}월 러닝 기록',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF222222),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (monthRecords.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        '이 달의 러닝 기록이 없습니다.\n우측 상단 설정에서 건강 앱을 연동하거나 [기록 추가]를 눌러보세요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF888888),
+                          fontSize: 13.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ...monthRecords.map(
+                    (r) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      onTap: () => _openRecordDetail(r),
+                      leading: CircleAvatar(
+                        backgroundColor: _tealPrimary.withOpacity(0.12),
+                        child: const Icon(
+                          Icons.directions_run,
+                          color: _tealPrimary,
+                        ),
+                      ),
+                      title: Text(
+                        r.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text('${r.dateLabel} · ${r.source}'),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${r.distanceKm.toStringAsFixed(1)} km',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            '${r.durationFormatted} (${r.paceFormatted})',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF666666),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthlyStatCard extends StatelessWidget {
+  final IconData icon;
+  final Color accentColor;
+  final String value;
+  final String label;
+
+  const _MonthlyStatCard({
+    required this.icon,
+    required this.accentColor,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F9FC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE8EFF6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: accentColor),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6B7480),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF141B24),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthlyRunBarChart extends StatelessWidget {
+  final int daysInMonth;
+  final Map<int, double> dailyDistances;
+  final double averageKm;
+
+  const _MonthlyRunBarChart({
+    required this.daysInMonth,
+    required this.dailyDistances,
+    required this.averageKm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    double maxDayKm = 0;
+    for (final v in dailyDistances.values) {
+      if (v > maxDayKm) maxDayKm = v;
+    }
+
+    int step;
+    if (maxDayKm <= 12) {
+      step = 5;
+    } else if (maxDayKm <= 27) {
+      step = 10;
+    } else if (maxDayKm <= 42) {
+      step = 15;
+    } else {
+      step = (((maxDayKm / 3).ceil() + 4) ~/ 5) * 5;
+    }
+    final maxY = (step * 3).toDouble();
+    final xTicks = [1, 10, 20, daysInMonth];
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 150,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 34,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${step * 3}k',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8A94A0),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '${step * 2}k',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8A94A0),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '${step}k',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8A94A0),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Text(
+                      '0',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF8A94A0),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: CustomPaint(
+                  painter: _MonthlyChartPainter(
+                    daysInMonth: daysInMonth,
+                    dailyDistances: dailyDistances,
+                    maxY: maxY,
+                    averageKm: averageKm,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 42),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: xTicks
+                .map(
+                  (d) => Text(
+                    '$d일',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF7B8591),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MonthlyChartPainter extends CustomPainter {
+  final int daysInMonth;
+  final Map<int, double> dailyDistances;
+  final double maxY;
+  final double averageKm;
+
+  const _MonthlyChartPainter({
+    required this.daysInMonth,
+    required this.dailyDistances,
+    required this.maxY,
+    required this.averageKm,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = const Color(0xFFEEF2F6)
+      ..strokeWidth = 1;
+
+    for (int i = 0; i <= 3; i++) {
+      final y = size.height * (i / 3);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final slotWidth = size.width / daysInMonth;
+    final barWidth = (slotWidth * 0.5).clamp(3.5, 8.0);
+    final trackPaint = Paint()
+      ..color = const Color(0xFFF3F6F9)
+      ..style = PaintingStyle.fill;
+
+    // 날짜별 연한 배경 트랙
+    for (int day = 1; day <= daysInMonth; day++) {
+      final centerX = (day - 0.5) * slotWidth;
+      final left = centerX - barWidth / 2;
+      final trackRect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, 0, barWidth, size.height),
+        Radius.circular(barWidth / 2),
+      );
+      canvas.drawRRect(trackRect, trackPaint);
+    }
+
+    // 틸-블루 그라데이션 막대
+    final barPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF0F8B7D), Color(0xFF427EE0)],
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..style = PaintingStyle.fill;
+
+    for (int day = 1; day <= daysInMonth; day++) {
+      final km = dailyDistances[day] ?? 0.0;
+      if (km <= 0 || maxY <= 0) continue;
+
+      final barHeight = ((km / maxY) * size.height).clamp(5.0, size.height);
+      final centerX = (day - 0.5) * slotWidth;
+      final left = centerX - barWidth / 2;
+      final top = size.height - barHeight;
+
+      final rrect = RRect.fromRectAndCorners(
+        Rect.fromLTWH(left, top, barWidth, barHeight),
+        topLeft: Radius.circular(barWidth / 2),
+        topRight: Radius.circular(barWidth / 2),
+      );
+      canvas.drawRRect(rrect, barPaint);
+    }
+
+    // 일평균 점선
+    if (averageKm > 0 && maxY > 0) {
+      final clampedAvg = averageKm.clamp(0.0, maxY);
+      final avgY = size.height - (clampedAvg / maxY) * size.height;
+      final dashPaint = Paint()
+        ..color = const Color(0xFF0F8B7D).withOpacity(0.55)
+        ..strokeWidth = 1.2;
+
+      const dashWidth = 4.0;
+      const dashSpace = 4.0;
+      double startX = 0;
+      while (startX < size.width) {
+        final endX = (startX + dashWidth).clamp(0.0, size.width);
+        canvas.drawLine(Offset(startX, avgY), Offset(endX, avgY), dashPaint);
+        startX += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MonthlyChartPainter oldDelegate) {
+    return oldDelegate.daysInMonth != daysInMonth ||
+        oldDelegate.maxY != maxY ||
+        oldDelegate.averageKm != averageKm ||
+        oldDelegate.dailyDistances != dailyDistances;
+  }
+}
+
+class _RunDetailSheet extends StatefulWidget {
+  final RunRecord record;
+  final String dateTimeText;
+  final double avgSpeedKmh;
+  final List<RunSplit> initialSplits;
+  final VoidCallback onDelete;
+
+  const _RunDetailSheet({
+    required this.record,
+    required this.dateTimeText,
+    required this.avgSpeedKmh,
+    required this.initialSplits,
+    required this.onDelete,
+  });
+
+  @override
+  State<_RunDetailSheet> createState() => _RunDetailSheetState();
+}
+
+class _RunDetailSheetState extends State<_RunDetailSheet> {
+  static const Color _tealPrimary = Color(0xFF0F8B7D);
+
+  late List<RunSplit> _splits;
+  bool _isMeasuredSplits = false;
+  bool _loadingSplits = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _splits = widget.initialSplits;
+    _loadRealSplits();
+  }
+
+  Future<void> _loadRealSplits() async {
+    if (!widget.record.id.startsWith('health_')) return;
+    setState(() => _loadingSplits = true);
+    final real = await HealthSyncService().fetchWorkoutSplits(widget.record);
+    if (!mounted) return;
+    setState(() {
+      _loadingSplits = false;
+      if (real != null && real.isNotEmpty) {
+        _splits = real;
+        _isMeasuredSplits = true;
+      }
+    });
+  }
+
+  Widget _metricBox(String label, String value) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F9FC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE8EFF6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7480)),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF141B24),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.record;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.72,
+      minChildSize: 0.45,
+      maxChildSize: 0.92,
+      builder: (ctx, scrollCtrl) {
+        return SingleChildScrollView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDADFE5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: _tealPrimary.withOpacity(0.12),
+                    child: const Icon(
+                      Icons.directions_run,
+                      color: _tealPrimary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.title,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF141B24),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.dateTimeText,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B7480),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _tealPrimary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      r.source,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: _tealPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  _metricBox('총 거리', '${r.distanceKm.toStringAsFixed(2)} km'),
+                  const SizedBox(width: 10),
+                  _metricBox('운동 시간', r.durationFormatted),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _metricBox('평균 페이스', '${r.paceFormatted}/km'),
+                  const SizedBox(width: 10),
+                  _metricBox(
+                    '평균 속도',
+                    '${widget.avgSpeedKmh.toStringAsFixed(1)} km/h',
+                  ),
+                ],
+              ),
+              if (_splits.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                _RunSplitBarChart(
+                  splits: _splits,
+                  totalDistanceKm: r.distanceKm,
+                  totalDurationFormatted: r.durationFormatted,
+                  avgPaceFormatted: r.paceFormatted,
+                  isMeasured: _isMeasuredSplits,
+                  isLoading: _loadingSplits,
+                ),
+              ],
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: widget.onDelete,
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('이 기록 삭제'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.redAccent,
+                  side: const BorderSide(color: Colors.redAccent),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RunSplitBarChart extends StatelessWidget {
+  static const Color _tealPrimary = Color(0xFF0F8B7D);
+  static const Color _blueAccent = Color(0xFF427EE0);
+
+  final List<RunSplit> splits;
+  final double totalDistanceKm;
+  final String totalDurationFormatted;
+  final String avgPaceFormatted;
+  final bool isMeasured;
+  final bool isLoading;
+
+  const _RunSplitBarChart({
+    required this.splits,
+    required this.totalDistanceKm,
+    required this.totalDurationFormatted,
+    required this.avgPaceFormatted,
+    required this.isMeasured,
+    required this.isLoading,
+  });
+
+  String _formatCumulativeDuration(int totalSeconds) {
+    final h = totalSeconds ~/ 3600;
+    final m = (totalSeconds % 3600) ~/ 60;
+    final s = totalSeconds % 60;
+    if (h > 0) {
+      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  Widget _buildArrivalTimeFallback() {
+    int cumulativeSec = 0;
+    final List<({String distLabel, String timeLabel})> rows = [];
+    for (int i = 0; i < splits.length; i++) {
+      final s = splits[i];
+      cumulativeSec += s.durationSeconds;
+      final isLastPartial = i == splits.length - 1 && (s.distanceKm - 1.0).abs() >= 0.05;
+      rows.add((
+        distLabel: isLastPartial
+            ? '${totalDistanceKm.toStringAsFixed(2)} km'
+            : '${s.index} km',
+        timeLabel: isLastPartial
+            ? totalDurationFormatted
+            : _formatCumulativeDuration(cumulativeSec),
+      ));
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F9FC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6ECF2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                '구간별 평균 도달 시간',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF141B24),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8EFF6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  '평균 기준',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF6B7480),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (isLoading)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _tealPrimary,
+                  ),
+                )
+              else
+                Text(
+                  '평균 $avgPaceFormatted',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _blueAccent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE6ECF2)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: rows.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final row = entry.value;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    border: idx == 0
+                        ? null
+                        : const Border(
+                            top: BorderSide(color: Color(0xFFE6ECF2)),
+                          ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        row.distLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF444444),
+                        ),
+                      ),
+                      Text(
+                        row.timeLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF141B24),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paces =
+        splits.map((s) => s.paceSecPerKm).where((p) => p > 0).toList();
+    final fastestPace = paces.isEmpty ? 0 : paces.reduce(math.min);
+    final slowestPace = paces.isEmpty ? 0 : paces.reduce(math.max);
+    final hasVariation = fastestPace > 0 && slowestPace > fastestPace;
+
+    if (!isMeasured || !hasVariation) {
+      return _buildArrivalTimeFallback();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F9FC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6ECF2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                '구간별 평균 이동시간',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF141B24),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isMeasured
+                      ? _tealPrimary.withOpacity(0.12)
+                      : const Color(0xFFE8EFF6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  isMeasured ? '실측 구간' : '평균 기준',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: isMeasured ? _tealPrimary : const Color(0xFF6B7480),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (isLoading)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _tealPrimary,
+                  ),
+                )
+              else
+                Text(
+                  '평균 $avgPaceFormatted',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _blueAccent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            children: [
+              SizedBox(
+                width: 44,
+                child: Text(
+                  '구간',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF8A94A0),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 54,
+                child: Text(
+                  '이동시간',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF8A94A0),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '페이스 비교 (빠를수록 길어짐)',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8A94A0),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...splits.map((s) {
+            double ratio;
+            if (!hasVariation || s.paceSecPerKm <= 0) {
+              ratio = 0.78;
+            } else {
+              final span = (slowestPace - fastestPace).toDouble();
+              final normalized = (slowestPace - s.paceSecPerKm) / span;
+              ratio = 0.32 + normalized * 0.68;
+            }
+            final isFastest = hasVariation && s.paceSecPerKm == fastestPace;
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4.5),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isFastest
+                              ? _tealPrimary.withOpacity(0.15)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isFastest
+                                ? _tealPrimary.withOpacity(0.4)
+                                : const Color(0xFFE3EAF2),
+                          ),
+                        ),
+                        child: Text(
+                          (s.distanceKm - 1.0).abs() < 0.05
+                              ? '${s.index}'
+                              : '+${s.distanceKm.toStringAsFixed(1)}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: isFastest
+                                ? _tealPrimary
+                                : const Color(0xFF3E4752),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 54,
+                    child: Text(
+                      s.paceFormatted,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            isFastest ? FontWeight.w900 : FontWeight.w700,
+                        color: isFastest
+                            ? _tealPrimary
+                            : const Color(0xFF141B24),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final barWidth = (constraints.maxWidth * ratio)
+                            .clamp(12.0, constraints.maxWidth);
+                        return Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            Container(
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8EFF6),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                              width: barWidth,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isFastest
+                                      ? const [
+                                          Color(0xFF0A7A6E),
+                                          Color(0xFF19A694),
+                                        ]
+                                      : const [_tealPrimary, _blueAccent],
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}

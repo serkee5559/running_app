@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
 
@@ -10,9 +11,9 @@ class Vo2MaxScreen extends StatefulWidget {
 }
 
 class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
-  static const Color _vividRed = Color(0xFFE3242B);
-  static const Color _darkRed = Color(0xFF8C0D12);
-  static const Color _footerRed = Color(0xFFEF5B5F);
+  static const Color _vividRed = Color(0xFF2352C4);
+  static const Color _darkRed = Color(0xFF11296B);
+  static const Color _footerRed = Color(0xFF3F70E0);
 
   int _selectedDistanceIdx = 2; // Default 10km
   int _hours = 0;
@@ -41,12 +42,22 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
         totalSeconds: totalSec,
       );
     });
+    FirebaseUserService.logAppUsage(
+      type: 'calculator_use',
+      target: 'vo2max',
+      counterField: 'vo2maxCalcCount',
+      metadata: {
+        'distance': _labels[_selectedDistanceIdx],
+        'totalSeconds': totalSec,
+        'vo2max': _result!.vo2max,
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
       child: Column(
         children: [
           Container(
