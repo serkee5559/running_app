@@ -125,6 +125,7 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
                         children: [
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '시',
                               value: _hours,
                               items: List.generate(
                                 10,
@@ -148,6 +149,7 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
                           ),
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '분',
                               value: _minutes,
                               items: List.generate(
                                 60,
@@ -171,6 +173,7 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
                           ),
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '초',
                               value: _seconds,
                               items: List.generate(
                                 60,

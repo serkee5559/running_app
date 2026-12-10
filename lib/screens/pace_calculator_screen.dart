@@ -341,6 +341,7 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                           children: [
                             Expanded(
                               child: StyledDropdown<double>(
+                                label: '거리 (km)',
                                 value: _customKm,
                                 items: [
                                   3.0,
@@ -379,6 +380,7 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                         children: [
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '시간',
                               value: _hours,
                               items: List.generate(
                                 10,
@@ -398,6 +400,7 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '분',
                               value: _minutes,
                               items: List.generate(
                                 60,
@@ -417,6 +420,7 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: StyledDropdown<int>(
+                              label: '초',
                               value: _seconds,
                               items: List.generate(
                                 60,

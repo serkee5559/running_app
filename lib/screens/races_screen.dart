@@ -552,6 +552,7 @@ class _RacesScreenState extends State<RacesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: StyledDropdown<String>(
+                    label: _isOverseasTab ? '국가' : '지역',
                     value: activeRegion,
                     items: regionOptions
                         .map((reg) => DropdownMenuItem(
@@ -570,6 +571,7 @@ class _RacesScreenState extends State<RacesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: StyledDropdown<String>(
+                    label: '정렬',
                     value: _sortBy,
                     items: _sortOptions
                         .map((s) => DropdownMenuItem(

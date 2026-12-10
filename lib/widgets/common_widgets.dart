@@ -46,6 +46,7 @@ class StyledDropdown<T> extends StatelessWidget {
   final T? value;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?> onChanged;
+  final String? label;
   final String? hint;
   final Color? fillColor;
   final Color borderColor;
@@ -56,6 +57,7 @@ class StyledDropdown<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.label,
     this.hint,
     this.fillColor,
     this.borderColor = Colors.white70,
@@ -111,17 +113,13 @@ class StyledDropdown<T> extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: DefaultTextStyle.merge(
-                    textAlign: TextAlign.center,
+                  child: Text(
+                    label ?? hint ?? '항목 선택',
+                    textAlign: TextAlign.left,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF181A2A),
-                    ),
-                    child: Center(
-                      child: selectedItem != null
-                          ? _unwrapAlign(selectedItem.child)
-                          : Text(hint ?? '선택'),
                     ),
                   ),
                 ),

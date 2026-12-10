@@ -225,6 +225,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: StyledDropdown<int?>(
+                  label: '400m 랩 타임 (초)',
                   value: _lapSeconds,
                   hint: '선택',
                   items: List.generate(
@@ -279,6 +280,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             children: [
               Expanded(
                 child: StyledDropdown<int>(
+                  label: '총 거리 (km)',
                   value: _distInt,
                   items: List.generate(51, (i) => i)
                       .map((d) => DropdownMenuItem(
@@ -307,6 +309,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               Expanded(
                 child: StyledDropdown<int>(
+                  label: '총 거리 (소수점)',
                   value: _distDec,
                   items: List.generate(10, (i) => i)
                       .map((d) => DropdownMenuItem(
@@ -340,6 +343,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             children: [
               Expanded(
                 child: StyledDropdown<int>(
+                  label: '시',
                   value: _durHour,
                   items: List.generate(10, (i) => i)
                       .map((h) => DropdownMenuItem(
@@ -361,6 +365,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               Expanded(
                 child: StyledDropdown<int>(
+                  label: '분',
                   value: _durMin,
                   items: List.generate(60, (i) => i)
                       .map((m) => DropdownMenuItem(
@@ -382,6 +387,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               Expanded(
                 child: StyledDropdown<int>(
+                  label: '초',
                   value: _durSec,
                   items: List.generate(60, (i) => i)
                       .map((s) => DropdownMenuItem(
@@ -414,6 +420,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             children: [
               Expanded(
                 child: StyledDropdown<int?>(
+                  label: '페이스 (분)',
                   value: _paceMin,
                   hint: '분',
                   items: List.generate(13, (i) => i + 2)
@@ -443,6 +450,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               Expanded(
                 child: StyledDropdown<int?>(
+                  label: '페이스 (초)',
                   value: _paceSec,
                   hint: '초',
                   items: List.generate(60, (i) => i)
@@ -468,6 +476,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             children: [
               Expanded(
                 child: StyledDropdown<int?>(
+                  label: 'Laps',
                   value: _lapsCount,
                   hint: '선택',
                   items: List.generate(105, (i) => i + 1)
