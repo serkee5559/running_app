@@ -12,9 +12,8 @@ class TrackCalculatorScreen extends StatefulWidget {
 
 class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
   static const Color _brickRed = Color(0xFF5B5CE6);
-  static const Color _darkBrick = Color(0xFF084F47);
-  static const Color _lightTab = Color(0xFFDDF2EF);
-  static const Color _footerBg = Color(0xFF17A595);
+  static const Color _darkBrick = Color(0xFF1F477B);
+  static const Color _lightTab = Color(0xFFDCE7FB);
 
   int _tabIndex = 0; // 0: 1rap, 1: 거리/시간, 2: 페이스
 
@@ -182,9 +181,9 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                 ),
                 Container(
                   padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                  decoration: const BoxDecoration(
-                    color: _footerBg,
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.08),
+                    borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(18),
                     ),
                   ),
