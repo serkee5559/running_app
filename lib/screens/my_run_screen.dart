@@ -230,23 +230,125 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    value: selectedSource,
-                    decoration: const InputDecoration(
-                      labelText: '출처',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: '직접 입력', child: Text('직접 입력')),
-                      DropdownMenuItem(
-                          value: 'Apple Health', child: Text('Apple 건강')),
-                      DropdownMenuItem(
-                          value: 'Health Connect',
-                          child: Text('Android 헬스 커넥트')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) setModalState(() => selectedSource = v);
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      const sources = [
+                        (value: '직접 입력', label: '직접 입력'),
+                        (value: 'Apple Health', label: 'Apple 건강'),
+                        (value: 'Health Connect', label: 'Android 헬스 커넥트'),
+                      ];
+                      showModalBottomSheet<void>(
+                        context: ctx,
+                        backgroundColor: Colors.white,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(22),
+                          ),
+                        ),
+                        builder: (sheetCtx) {
+                          return SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Center(
+                                    child: Container(
+                                      width: 40,
+                                      height: 4,
+                                      margin: const EdgeInsets.only(bottom: 14),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDADFE5),
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 6),
+                                    child: Text(
+                                      '출처 선택',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF181A2A),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  ...sources.map((s) {
+                                    final isSelected = s.value == selectedSource;
+                                    return Material(
+                                      color: isSelected
+                                          ? const Color(0xFFEEF0FF)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
+                                        onTap: () {
+                                          Navigator.pop(sheetCtx);
+                                          setModalState(() => selectedSource = s.value);
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 13,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  s.label,
+                                                  style: TextStyle(
+                                                    fontSize: 15.5,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w800
+                                                        : FontWeight.w600,
+                                                    color: isSelected
+                                                        ? _tealPrimary
+                                                        : const Color(0xFF181A2A),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isSelected)
+                                                const Icon(
+                                                  Icons.check_rounded,
+                                                  color: _tealPrimary,
+                                                  size: 20,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      );
                     },
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: '출처',
+                        border: OutlineInputBorder(),
+                        suffixIcon: Icon(
+                          Icons.expand_more_rounded,
+                          color: _tealPrimary,
+                        ),
+                      ),
+                      child: Text(
+                        selectedSource == 'Apple Health'
+                            ? 'Apple 건강'
+                            : selectedSource == 'Health Connect'
+                                ? 'Android 헬스 커넥트'
+                                : '직접 입력',
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -518,43 +620,147 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F7FA),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2EBF2)),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<DateTime>(
-                          value: activeMonth,
-                          isDense: true,
-                          icon: const Icon(
-                            Icons.expand_more_rounded,
-                            color: _tealPrimary,
-                            size: 20,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.white,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(22),
+                            ),
                           ),
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1A222C),
-                          ),
-                          items: months
-                              .map(
-                                (m) => DropdownMenuItem<DateTime>(
-                                  value: m,
-                                  child: Text('${m.year}년 ${m.month}월'),
+                          builder: (sheetCtx) {
+                            final maxHeight =
+                                MediaQuery.of(sheetCtx).size.height * 0.5;
+                            return SafeArea(
+                              top: false,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Center(
+                                      child: Container(
+                                        width: 40,
+                                        height: 4,
+                                        margin: const EdgeInsets.only(bottom: 14),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFDADFE5),
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                    ),
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 6),
+                                      child: Text(
+                                        '연/월 선택',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF181A2A),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(maxHeight: maxHeight),
+                                      child: ListView.separated(
+                                        shrinkWrap: true,
+                                        itemCount: months.length,
+                                        separatorBuilder: (_, __) =>
+                                            const SizedBox(height: 4),
+                                        itemBuilder: (_, index) {
+                                          final m = months[index];
+                                          final isSelected =
+                                              m.year == activeMonth.year &&
+                                                  m.month == activeMonth.month;
+                                          return Material(
+                                            color: isSelected
+                                                ? const Color(0xFFEEF0FF)
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(12),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              onTap: () {
+                                                Navigator.pop(sheetCtx);
+                                                setState(() => _selectedMonth = m);
+                                              },
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 13,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        '${m.year}년 ${m.month}월',
+                                                        style: TextStyle(
+                                                          fontSize: 15.5,
+                                                          fontWeight: isSelected
+                                                              ? FontWeight.w800
+                                                              : FontWeight.w600,
+                                                          color: isSelected
+                                                              ? _tealPrimary
+                                                              : const Color(
+                                                                  0xFF181A2A),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (isSelected)
+                                                      const Icon(
+                                                        Icons.check_rounded,
+                                                        color: _tealPrimary,
+                                                        size: 20,
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _selectedMonth = val);
-                            }
+                              ),
+                            );
                           },
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF6F7FB),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFECEEF6)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${activeMonth.year}년 ${activeMonth.month}월',
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF181A2A),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.expand_more_rounded,
+                              color: _tealPrimary,
+                              size: 20,
+                            ),
+                          ],
                         ),
                       ),
                     ),
