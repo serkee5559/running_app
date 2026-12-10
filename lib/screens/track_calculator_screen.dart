@@ -11,7 +11,7 @@ class TrackCalculatorScreen extends StatefulWidget {
 }
 
 class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
-  static const Color _brickRed = Color(0xFF0F8B7D);
+  static const Color _brickRed = Color(0xFF5B5CE6);
   static const Color _darkBrick = Color(0xFF084F47);
   static const Color _lightTab = Color(0xFFDDF2EF);
   static const Color _footerBg = Color(0xFF17A595);

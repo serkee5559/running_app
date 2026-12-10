@@ -53,7 +53,7 @@ class PaceCalculatorScreen extends StatefulWidget {
 }
 
 class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
-  static const Color _primaryBlue = Color(0xFF427EE0);
+  static const Color _primaryBlue = Color(0xFF5B5CE6);
   static const Color _darkBlue = Color(0xFF1F477B);
   static const Color _lightTab = Color(0xFFDCE7FB);
   static const String _historyPrefKey = 'pace_calc_history_v1';

@@ -160,7 +160,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _editingInt
-                                ? const Color(0xFF427EE0)
+                                ? const Color(0xFF5B5CE6)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -204,7 +204,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: !_editingInt
-                                ? const Color(0xFF427EE0)
+                                ? const Color(0xFF5B5CE6)
                                 : Colors.transparent,
                             width: 2,
                           ),

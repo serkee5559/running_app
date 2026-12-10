@@ -17,10 +17,10 @@ class RacesScreen extends StatefulWidget {
 }
 
 class _RacesScreenState extends State<RacesScreen> {
-  static const Color _purpleDark = Color(0xFF0F8B7D);
-  static const Color _purpleLight = Color(0xFF427EE0);
-  static const Color _badgeBg = Color(0xFFE8F5F3);
-  static const Color _titlePurple = Color(0xFF111B2B);
+  static const Color _purpleDark = Color(0xFF5B5CE6);
+  static const Color _purpleLight = Color(0xFF7C3AED);
+  static const Color _badgeBg = Color(0xFFEEF0FF);
+  static const Color _titlePurple = Color(0xFF181A2A);
   static const String _favPrefKey = 'favorite_races_v1';
   static const String _ratingPrefKey = 'user_race_ratings_v1';
 
@@ -488,8 +488,9 @@ class _RacesScreenState extends State<RacesScreen> {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF1F6),
+              color: const Color(0xFFEEF0F7),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFECEEF6)),
             ),
             child: Row(
               children: [
@@ -700,7 +701,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0F8B7D),
+                                            color: Color(0xFF5B5CE6),
                                           ),
                                         ),
                                         const SizedBox(height: 2),

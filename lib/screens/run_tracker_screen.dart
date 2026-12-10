@@ -43,8 +43,8 @@ class RunTrackerScreen extends StatefulWidget {
 }
 
 class _RunTrackerScreenState extends State<RunTrackerScreen> {
-  static const Color _teal = Color(0xFF0F8B7D);
-  static const Color _blue = Color(0xFF427EE0);
+  static const Color _teal = Color(0xFF5B5CE6);
+  static const Color _blue = Color(0xFF7C3AED);
   static const String _recordsKey = 'my_run_records_v1';
 
   final TextEditingController _titleController =
@@ -890,7 +890,7 @@ class _RoutePathPainter extends CustomPainter {
 
     final linePaint = Paint()
       ..shader = const LinearGradient(
-        colors: [Color(0xFF0F8B7D), Color(0xFF427EE0)],
+        colors: [Color(0xFF5B5CE6), Color(0xFF7C3AED)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round
@@ -899,8 +899,8 @@ class _RoutePathPainter extends CustomPainter {
 
     canvas.drawPath(path, linePaint);
 
-    final startPaint = Paint()..color = const Color(0xFF0F8B7D);
-    final endPaint = Paint()..color = const Color(0xFF427EE0);
+    final startPaint = Paint()..color = const Color(0xFF5B5CE6);
+    final endPaint = Paint()..color = const Color(0xFF7C3AED);
     canvas.drawCircle(first, 5, startPaint);
     canvas.drawCircle(toOffset(points.last), 6, endPaint);
   }

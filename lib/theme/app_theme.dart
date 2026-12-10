@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color teal = Color(0xFF0F8B7D);
-  static const Color tealDark = Color(0xFF0A5E54);
-  static const Color blue = Color(0xFF427EE0);
-  static const Color blueDeep = Color(0xFF1F4E9E);
-  static const Color cobalt = Color(0xFF2352C4);
-  static const Color navy = Color(0xFF152238);
+  static const Color teal = Color(0xFF5B5CE6);
+  static const Color tealDark = Color(0xFF4338CA);
+  static const Color blue = Color(0xFF7C3AED);
+  static const Color blueDeep = Color(0xFF4F46E5);
+  static const Color cobalt = Color(0xFF4F46E5);
+  static const Color navy = Color(0xFF1E1B4B);
   static const Color lime = Color(0xFFDDF834);
+  static const Color softIndigoBg = Color(0xFFEEF0FF);
+  static const Color softMint = Color(0xFF10B981);
 
-  static const Color background = Color(0xFFF2F6F9);
+  static const Color background = Color(0xFFF6F7FB);
   static const Color cardSurface = Colors.white;
-  static const Color textPrimary = Color(0xFF111B2B);
-  static const Color textSecondary = Color(0xFF5A6A7E);
-  static const Color borderLight = Color(0xFFE1EAF2);
+  static const Color textPrimary = Color(0xFF181A2A);
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color borderLight = Color(0xFFECEEF6);
 
   static const LinearGradient brandGradient = LinearGradient(
     colors: [teal, blue],

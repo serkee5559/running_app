@@ -68,7 +68,7 @@ class MyRunScreen extends StatefulWidget {
 }
 
 class _MyRunScreenState extends State<MyRunScreen> {
-  static const Color _tealPrimary = Color(0xFF0F8B7D);
+  static const Color _tealPrimary = Color(0xFF5B5CE6);
   static const String _recordsKey = 'my_run_records_v1';
 
   final KakaoAuthService _kakaoAuth = KakaoAuthService();
@@ -502,12 +502,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFECEEF6)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -617,7 +618,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF427EE0).withOpacity(0.1),
+                          color: const Color(0xFFEEF0FF),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -625,7 +626,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF427EE0),
+                            color: Color(0xFF5B5CE6),
                           ),
                         ),
                       ),
@@ -643,14 +644,14 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     const SizedBox(width: 8),
                     _MonthlyStatCard(
                       icon: Icons.speed_rounded,
-                      accentColor: const Color(0xFF427EE0),
+                      accentColor: const Color(0xFF7C3AED),
                       value: avgPace,
                       label: '평균 페이스',
                     ),
                     const SizedBox(width: 8),
                     _MonthlyStatCard(
                       icon: Icons.timer_outlined,
-                      accentColor: const Color(0xFF5A67D8),
+                      accentColor: const Color(0xFF10B981),
                       value: _formatTotalDuration(totalSec),
                       label: '누적 시간',
                     ),
@@ -679,12 +680,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFECEEF6)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -720,8 +722,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     (r) => ListTile(
                       contentPadding: EdgeInsets.zero,
                       onTap: () => _openRecordDetail(r),
-                      leading: CircleAvatar(
-                        backgroundColor: _tealPrimary.withOpacity(0.12),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF0FF),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: const Icon(
                           Icons.directions_run,
                           color: _tealPrimary,
@@ -985,7 +992,7 @@ class _MonthlyChartPainter extends CustomPainter {
     // 틸-블루 그라데이션 막대
     final barPaint = Paint()
       ..shader = const LinearGradient(
-        colors: [Color(0xFF0F8B7D), Color(0xFF427EE0)],
+        colors: [Color(0xFF5B5CE6), Color(0xFF7C3AED)],
         begin: Alignment.bottomCenter,
         end: Alignment.topCenter,
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
@@ -1013,7 +1020,7 @@ class _MonthlyChartPainter extends CustomPainter {
       final clampedAvg = averageKm.clamp(0.0, maxY);
       final avgY = size.height - (clampedAvg / maxY) * size.height;
       final dashPaint = Paint()
-        ..color = const Color(0xFF0F8B7D).withOpacity(0.55)
+        ..color = const Color(0xFF5B5CE6).withOpacity(0.55)
         ..strokeWidth = 1.2;
 
       const dashWidth = 4.0;
@@ -1056,7 +1063,7 @@ class _RunDetailSheet extends StatefulWidget {
 }
 
 class _RunDetailSheetState extends State<_RunDetailSheet> {
-  static const Color _tealPrimary = Color(0xFF0F8B7D);
+  static const Color _tealPrimary = Color(0xFF5B5CE6);
 
   late List<RunSplit> _splits;
   bool _isMeasuredSplits = false;
@@ -1248,8 +1255,8 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
 }
 
 class _RunSplitBarChart extends StatelessWidget {
-  static const Color _tealPrimary = Color(0xFF0F8B7D);
-  static const Color _blueAccent = Color(0xFF427EE0);
+  static const Color _tealPrimary = Color(0xFF5B5CE6);
+  static const Color _blueAccent = Color(0xFF7C3AED);
 
   final List<RunSplit> splits;
   final double totalDistanceKm;

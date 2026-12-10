@@ -291,10 +291,10 @@ class _MainShellState extends State<MainShell> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.88),
+                      color: Colors.white.withOpacity(0.92),
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.9),
+                        color: AppColors.borderLight,
                         width: 1.2,
                       ),
                     ),
