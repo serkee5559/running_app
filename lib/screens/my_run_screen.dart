@@ -76,6 +76,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
 
   KakaoUserProfile? _profile;
   List<RunRecord> _records = [];
+  late final PageController _monthPageController;
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   bool _isCalendarMode = false;
   int? _selectedDay;
@@ -84,7 +85,14 @@ class _MyRunScreenState extends State<MyRunScreen> {
   @override
   void initState() {
     super.initState();
+    _monthPageController = PageController(initialPage: 0);
     _loadState();
+  }
+
+  @override
+  void dispose() {
+    _monthPageController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadState() async {
@@ -546,15 +554,31 @@ class _MyRunScreenState extends State<MyRunScreen> {
     }
   }
 
-  void _stepMonth(int delta) {
+  DateTime _monthForPage(int pageIndex) {
     final now = DateTime.now();
-    final currentMonth = DateTime(now.year, now.month);
-    final target = DateTime(_selectedMonth.year, _selectedMonth.month + delta);
-    if (target.isAfter(currentMonth)) return;
-    setState(() {
-      _selectedMonth = target;
-      _selectedDay = null;
-    });
+    return DateTime(now.year, now.month - pageIndex);
+  }
+
+  int _pageForMonth(DateTime month) {
+    final now = DateTime.now();
+    final diff = (now.year - month.year) * 12 + (now.month - month.month);
+    return diff < 0 ? 0 : diff;
+  }
+
+  int _totalMonthPages() {
+    final now = DateTime.now();
+    int maxOffset = 23;
+    for (final r in _records) {
+      final dt = _extractRecordDate(r);
+      if (dt != null) {
+        final diff = (now.year - dt.year) * 12 + (now.month - dt.month);
+        if (diff > maxOffset) maxOffset = diff;
+      }
+    }
+    final selectedDiff = (now.year - _selectedMonth.year) * 12 +
+        (now.month - _selectedMonth.month);
+    if (selectedDiff > maxOffset) maxOffset = selectedDiff;
+    return maxOffset + 1;
   }
 
   void _toggleDayFilter(int day) {
@@ -619,32 +643,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
           dt.month == activeMonth.month;
     }).toList();
 
-    final totalDist =
-        monthRecords.fold<double>(0, (sum, r) => sum + r.distanceKm);
-    final totalSec =
-        monthRecords.fold<int>(0, (sum, r) => sum + r.durationSeconds);
-    final avgPace = (totalDist > 0 && totalSec > 0)
-        ? RunRecord(
-            id: '',
-            dateLabel: '',
-            title: '',
-            distanceKm: totalDist,
-            durationSeconds: totalSec,
-            source: '',
-          ).paceFormatted
-        : "--'--\"";
 
-    final daysInMonth =
-        DateTime(activeMonth.year, activeMonth.month + 1, 0).day;
-    final Map<int, double> dailyDistances = {};
-    for (final r in monthRecords) {
-      final dt = _extractRecordDate(r);
-      if (dt != null) {
-        dailyDistances[dt.day] = (dailyDistances[dt.day] ?? 0) + r.distanceKm;
-      }
-    }
-    final activeDays = dailyDistances.values.where((v) => v > 0).length;
-    final avgDailyKm = activeDays > 0 ? totalDist / activeDays : 0.0;
 
     final filteredRecords = _selectedDay == null
         ? monthRecords
@@ -676,395 +675,52 @@ class _MyRunScreenState extends State<MyRunScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: (details) {
-                final vx = details.primaryVelocity ?? 0;
-                if (vx > 220) {
-                  _stepMonth(-1);
-                } else if (vx < -220) {
-                  _stepMonth(1);
-                }
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context)
+                    .scale(1.0)
+                    .clamp(1.0, 1.35);
+                final cardInnerWidth =
+                    (constraints.maxWidth - 38).clamp(200.0, 800.0);
+                final cellWidth = (cardInnerWidth - 36) / 7;
+                final cellHeight = cellWidth / 0.92;
+                final calendarGridHeight = 6 * cellHeight + 5 * 6;
+                final baseHeaderAndStats = 266.0 * textScale;
+                final chartSectionHeight = _isCalendarMode
+                    ? (26.0 * textScale + calendarGridHeight + 10.0)
+                    : (150.0 + 6.0 + 18.0 * textScale + 8.0);
+                final pageViewHeight = baseHeaderAndStats + chartSectionHeight;
+
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  height: pageViewHeight,
+                  child: PageView.builder(
+                    controller: _monthPageController,
+                    reverse: true,
+                    clipBehavior: Clip.none,
+                    itemCount: _totalMonthPages(),
+                    onPageChanged: (pageIndex) {
+                      final nextMonth = _monthForPage(pageIndex);
+                      setState(() {
+                        _selectedMonth = nextMonth;
+                        _selectedDay = null;
+                      });
+                    },
+                    itemBuilder: (_, pageIndex) {
+                      final pageMonth = _monthForPage(pageIndex);
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: _buildMonthlySummaryCard(
+                          pageMonth,
+                          months,
+                          activeMonth,
+                        ),
+                      );
+                    },
+                  ),
+                );
               },
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFECEEF6)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.white,
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(22),
-                                ),
-                              ),
-                              builder: (sheetCtx) {
-                                final maxHeight =
-                                    MediaQuery.of(sheetCtx).size.height * 0.5;
-                                return SafeArea(
-                                  top: false,
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        16, 10, 16, 16),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Center(
-                                          child: Container(
-                                            width: 40,
-                                            height: 4,
-                                            margin: const EdgeInsets.only(
-                                                bottom: 14),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFDADFE5),
-                                              borderRadius:
-                                                  BorderRadius.circular(2),
-                                            ),
-                                          ),
-                                        ),
-                                        const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                              horizontal: 6),
-                                          child: Text(
-                                            '연/월 선택',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w800,
-                                              color: Color(0xFF181A2A),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                              maxHeight: maxHeight),
-                                          child: ListView.separated(
-                                            shrinkWrap: true,
-                                            itemCount: months.length,
-                                            separatorBuilder: (_, __) =>
-                                                const SizedBox(height: 4),
-                                            itemBuilder: (_, index) {
-                                              final m = months[index];
-                                              final isSelected =
-                                                  m.year == activeMonth.year &&
-                                                      m.month ==
-                                                          activeMonth.month;
-                                              return Material(
-                                                color: isSelected
-                                                    ? const Color(0xFFEEF0FF)
-                                                    : Colors.transparent,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                                child: InkWell(
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                  onTap: () {
-                                                    Navigator.pop(sheetCtx);
-                                                    setState(() {
-                                                      _selectedMonth = m;
-                                                      _selectedDay = null;
-                                                    });
-                                                  },
-                                                  child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 14,
-                                                      vertical: 13,
-                                                    ),
-                                                    child: Row(
-                                                      children: [
-                                                        Expanded(
-                                                          child: Text(
-                                                            '${m.year}년 ${m.month}월',
-                                                            style: TextStyle(
-                                                              fontSize: 15.5,
-                                                              fontWeight: isSelected
-                                                                  ? FontWeight
-                                                                      .w800
-                                                                  : FontWeight
-                                                                      .w600,
-                                                              color: isSelected
-                                                                  ? _tealPrimary
-                                                                  : const Color(
-                                                                      0xFF181A2A),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        if (isSelected)
-                                                          const Icon(
-                                                            Icons.check_rounded,
-                                                            color: _tealPrimary,
-                                                            size: 20,
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF6F7FB),
-                              borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFFECEEF6)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${activeMonth.year}년 ${activeMonth.month}월',
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF181A2A),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.expand_more_rounded,
-                                  color: _tealPrimary,
-                                  size: 20,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Tooltip(
-                              message: '새로고침',
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(18),
-                                onTap: _isRefreshing ? null : _refreshRecords,
-                                child: Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF6F7FB),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xFFECEEF6),
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: _isRefreshing
-                                      ? const SizedBox(
-                                          width: 15,
-                                          height: 15,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: _tealPrimary,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.refresh_rounded,
-                                          size: 18,
-                                          color: _tealPrimary,
-                                        ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton.icon(
-                              onPressed: _openAddRecordDialog,
-                              icon: const Icon(
-                                Icons.add_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                              label: const Text(
-                                '기록 추가',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              style: TextButton.styleFrom(
-                                backgroundColor: _tealPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          totalDist.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontSize: 38,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.0,
-                            height: 1.0,
-                            color: Color(0xFF141B24),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'km',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: _tealPrimary,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (avgDailyKm > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEEF0FF),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '1회 평균 ${avgDailyKm.toStringAsFixed(1)} km',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF5B5CE6),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        _MonthlyStatCard(
-                          icon: Icons.directions_run_rounded,
-                          accentColor: _tealPrimary,
-                          value: '${monthRecords.length}회',
-                          label: '러닝 횟수',
-                        ),
-                        const SizedBox(width: 8),
-                        _MonthlyStatCard(
-                          icon: Icons.speed_rounded,
-                          accentColor: const Color(0xFF7C3AED),
-                          value: avgPace,
-                          label: '평균 페이스',
-                        ),
-                        const SizedBox(width: 8),
-                        _MonthlyStatCard(
-                          icon: Icons.timer_outlined,
-                          accentColor: const Color(0xFF10B981),
-                          value: _formatTotalDuration(totalSec),
-                          label: '누적 시간',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _isCalendarMode ? '월간 출석 달력' : '일별 거리 추이',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF5C6672),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF6F7FB),
-                            borderRadius: BorderRadius.circular(10),
-                            border:
-                                Border.all(color: const Color(0xFFECEEF6)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _ModeToggleChip(
-                                label: '그래프',
-                                icon: Icons.bar_chart_rounded,
-                                selected: !_isCalendarMode,
-                                onTap: () =>
-                                    setState(() => _isCalendarMode = false),
-                              ),
-                              _ModeToggleChip(
-                                label: '달력',
-                                icon: Icons.calendar_month_rounded,
-                                selected: _isCalendarMode,
-                                onTap: () =>
-                                    setState(() => _isCalendarMode = true),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (_isCalendarMode)
-                      _MonthlyRunCalendar(
-                        month: activeMonth,
-                        daysInMonth: daysInMonth,
-                        dailyDistances: dailyDistances,
-                        selectedDay: _selectedDay,
-                        onDayTap: _toggleDayFilter,
-                      )
-                    else
-                      _MonthlyRunBarChart(
-                        daysInMonth: daysInMonth,
-                        dailyDistances: dailyDistances,
-                        averageKm: avgDailyKm,
-                        selectedDay: _selectedDay,
-                        onDayTap: _toggleDayFilter,
-                      ),
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: 16),
             Padding(
@@ -1267,6 +923,424 @@ class _MyRunScreenState extends State<MyRunScreen> {
               }),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMonthlySummaryCard(
+    DateTime cardMonth,
+    List<DateTime> months,
+    DateTime activeMonth,
+  ) {
+    final monthRecords = _records.where((r) {
+      final dt = _extractRecordDate(r);
+      return dt != null &&
+          dt.year == cardMonth.year &&
+          dt.month == cardMonth.month;
+    }).toList();
+
+    final totalDist =
+        monthRecords.fold<double>(0, (sum, r) => sum + r.distanceKm);
+    final totalSec =
+        monthRecords.fold<int>(0, (sum, r) => sum + r.durationSeconds);
+    final avgPace = (totalDist > 0 && totalSec > 0)
+        ? RunRecord(
+            id: '',
+            dateLabel: '',
+            title: '',
+            distanceKm: totalDist,
+            durationSeconds: totalSec,
+            source: '',
+          ).paceFormatted
+        : "--'--\"";
+
+    final daysInMonth =
+        DateTime(cardMonth.year, cardMonth.month + 1, 0).day;
+    final Map<int, double> dailyDistances = {};
+    for (final r in monthRecords) {
+      final dt = _extractRecordDate(r);
+      if (dt != null) {
+        dailyDistances[dt.day] = (dailyDistances[dt.day] ?? 0) + r.distanceKm;
+      }
+    }
+    final activeDays = dailyDistances.values.where((v) => v > 0).length;
+    final avgDailyKm = activeDays > 0 ? totalDist / activeDays : 0.0;
+    final isActiveCard =
+        cardMonth.year == activeMonth.year && cardMonth.month == activeMonth.month;
+    final cardSelectedDay = isActiveCard ? _selectedDay : null;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFECEEF6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.white,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(22),
+                      ),
+                    ),
+                    builder: (sheetCtx) {
+                      final maxHeight =
+                          MediaQuery.of(sheetCtx).size.height * 0.5;
+                      return SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 40,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(bottom: 14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDADFE5),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 6),
+                                child: Text(
+                                  '연/월 선택',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF181A2A),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxHeight: maxHeight),
+                                child: ListView.separated(
+                                  shrinkWrap: true,
+                                  itemCount: months.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 4),
+                                  itemBuilder: (_, index) {
+                                    final m = months[index];
+                                    final isSelected =
+                                        m.year == activeMonth.year &&
+                                            m.month == activeMonth.month;
+                                    return Material(
+                                      color: isSelected
+                                          ? const Color(0xFFEEF0FF)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
+                                        onTap: () {
+                                          Navigator.pop(sheetCtx);
+                                          final targetPage = _pageForMonth(m);
+                                          setState(() {
+                                            _selectedMonth = m;
+                                            _selectedDay = null;
+                                          });
+                                          if (_monthPageController.hasClients) {
+                                            _monthPageController.animateToPage(
+                                              targetPage,
+                                              duration: const Duration(
+                                                milliseconds: 280,
+                                              ),
+                                              curve: Curves.easeOutCubic,
+                                            );
+                                          }
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 13,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '${m.year}년 ${m.month}월',
+                                                  style: TextStyle(
+                                                    fontSize: 15.5,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w800
+                                                        : FontWeight.w600,
+                                                    color: isSelected
+                                                        ? _tealPrimary
+                                                        : const Color(
+                                                            0xFF181A2A),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isSelected)
+                                                const Icon(
+                                                  Icons.check_rounded,
+                                                  color: _tealPrimary,
+                                                  size: 20,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6F7FB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFECEEF6)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${cardMonth.year}년 ${cardMonth.month}월',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF181A2A),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.expand_more_rounded,
+                        color: _tealPrimary,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Tooltip(
+                    message: '새로고침',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: _isRefreshing ? null : _refreshRecords,
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF6F7FB),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFECEEF6),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: _isRefreshing
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _tealPrimary,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.refresh_rounded,
+                                size: 18,
+                                color: _tealPrimary,
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: _openAddRecordDialog,
+                    icon: const Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    label: const Text(
+                      '기록 추가',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      backgroundColor: _tealPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                totalDist.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontSize: 38,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.0,
+                  height: 1.0,
+                  color: Color(0xFF141B24),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'km',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: _tealPrimary,
+                ),
+              ),
+              const Spacer(),
+              if (avgDailyKm > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF0FF),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '1회 평균 ${avgDailyKm.toStringAsFixed(1)} km',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5B5CE6),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _MonthlyStatCard(
+                icon: Icons.directions_run_rounded,
+                accentColor: _tealPrimary,
+                value: '${monthRecords.length}회',
+                label: '러닝 횟수',
+              ),
+              const SizedBox(width: 8),
+              _MonthlyStatCard(
+                icon: Icons.speed_rounded,
+                accentColor: const Color(0xFF7C3AED),
+                value: avgPace,
+                label: '평균 페이스',
+              ),
+              const SizedBox(width: 8),
+              _MonthlyStatCard(
+                icon: Icons.timer_outlined,
+                accentColor: const Color(0xFF10B981),
+                value: _formatTotalDuration(totalSec),
+                label: '누적 시간',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _isCalendarMode ? '월간 출석 달력' : '일별 거리 추이',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF5C6672),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF6F7FB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFECEEF6)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _ModeToggleChip(
+                      label: '그래프',
+                      icon: Icons.bar_chart_rounded,
+                      selected: !_isCalendarMode,
+                      onTap: () => setState(() => _isCalendarMode = false),
+                    ),
+                    _ModeToggleChip(
+                      label: '달력',
+                      icon: Icons.calendar_month_rounded,
+                      selected: _isCalendarMode,
+                      onTap: () => setState(() => _isCalendarMode = true),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_isCalendarMode)
+            _MonthlyRunCalendar(
+              month: cardMonth,
+              daysInMonth: daysInMonth,
+              dailyDistances: dailyDistances,
+              selectedDay: cardSelectedDay,
+              onDayTap: _toggleDayFilter,
+            )
+          else
+            _MonthlyRunBarChart(
+              daysInMonth: daysInMonth,
+              dailyDistances: dailyDistances,
+              averageKm: avgDailyKm,
+              selectedDay: cardSelectedDay,
+              onDayTap: _toggleDayFilter,
+            ),
+        ],
       ),
     );
   }
