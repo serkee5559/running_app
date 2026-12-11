@@ -7,6 +7,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
 import '../services/kakao_auth_service.dart';
+import '../theme/app_theme.dart';
+import 'interval_stopwatch_screen.dart';
 import 'my_run_screen.dart';
 
 class _GpsPoint {
@@ -46,6 +48,8 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
   static const Color _teal = Color(0xFF5B5CE6);
   static const Color _blue = Color(0xFF7C3AED);
   static const String _recordsKey = 'my_run_records_v1';
+
+  int _subIndex = 0;
 
   final TextEditingController _titleController =
       TextEditingController(text: '야외 러닝');
@@ -390,6 +394,70 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderLight),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.navy.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: List.generate(2, (i) {
+                final label = i == 0 ? '러닝' : '인터벌';
+                final selected = i == _subIndex;
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _subIndex = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? _teal : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _subIndex,
+            children: [
+              _buildGpsTrackerBody(),
+              const IntervalStopwatchScreen(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGpsTrackerBody() {
     final distKm = _totalMeters / 1000.0;
     final avgPace = _formatPace(_totalMeters, _elapsedSeconds);
     final speedKmh = _currentSpeedKmh ??
