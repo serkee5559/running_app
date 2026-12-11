@@ -177,7 +177,16 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                const Text(
+                  '랩 1 타임',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF6B7280),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 const FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -192,7 +201,17 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
+                const Text(
+                  '전체 시간  00:00.00',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF6B7280),
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Center(
                   child: _CircleControlButton(
                     label: '시작',
@@ -672,22 +691,47 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
+                      Text(
+                        _currentKind == _IntervalKind.lap
+                            ? '랩 $_lapCount 타임'
+                            : '휴식 $_restCount 타임',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: _currentKind == _IntervalKind.lap
+                              ? _indigo
+                              : _amber,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _formatMs(totalMs),
-                          style: const TextStyle(
+                          _formatMs(currentSegMs),
+                          style: TextStyle(
                             fontSize: 56,
                             fontWeight: FontWeight.w300,
                             letterSpacing: -1.5,
                             height: 1.0,
-                            color: Color(0xFF141B24),
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: _currentKind == _IntervalKind.lap
+                                ? const Color(0xFF141B24)
+                                : const Color(0xFFB45309),
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 8),
+                      Text(
+                        '전체 시간  ${_formatMs(totalMs)}',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF6B7280),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
                       if (_isRunning)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
