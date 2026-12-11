@@ -211,9 +211,8 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                     size: 104,
                     fontSize: 19,
                     isLoading: _isStarting,
-                    backgroundColor: const Color(0xFFD1FAE5),
-                    foregroundColor: const Color(0xFF059669),
-                    borderColor: _mint.withOpacity(0.35),
+                    backgroundColor: const Color(0xFF3592FD),
+                    foregroundColor: Colors.white,
                     onTap: _isStarting ? null : _startIntervalPopup,
                   ),
                 ),
@@ -721,16 +720,15 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               fontSize: 13.5,
                               backgroundColor: const Color(0xFFFEE2E2),
                               foregroundColor: _red,
-                              borderColor: _red.withOpacity(0.3),
                               onTap: _handlePause,
                             ),
                             _CircleControlButton(
                               label: '휴식',
                               size: 64,
                               fontSize: 13.5,
-                              backgroundColor: const Color(0xFFFEF3C7),
-                              foregroundColor: const Color(0xFFD97706),
-                              borderColor: _amber.withOpacity(0.35),
+                              backgroundColor: const Color(0xFFF0F9FD),
+                              foregroundColor: _indigo,
+                              borderColor: const Color(0xFFCFE7FB),
                               onTap: () =>
                                   _recordAndSwitch(_IntervalKind.rest),
                             ),
@@ -738,9 +736,8 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               label: '랩',
                               size: 136,
                               fontSize: 24,
-                              backgroundColor: const Color(0xFFF0F9FD),
-                              foregroundColor: _indigo,
-                              borderColor: _indigo.withOpacity(0.35),
+                              backgroundColor: _indigo,
+                              foregroundColor: Colors.white,
                               onTap: () =>
                                   _recordAndSwitch(_IntervalKind.lap),
                             ),
@@ -755,18 +752,16 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               label: '재설정',
                               size: 68,
                               fontSize: 14,
-                              backgroundColor: const Color(0xFFF3F4F6),
+                              backgroundColor: const Color(0xFFF3F5F8),
                               foregroundColor: const Color(0xFF374151),
-                              borderColor: const Color(0xFFE5E7EB),
                               onTap: _handleResetAndClose,
                             ),
                             _CircleControlButton(
                               label: '시작',
                               size: 104,
                               fontSize: 19,
-                              backgroundColor: const Color(0xFFD1FAE5),
-                              foregroundColor: const Color(0xFF059669),
-                              borderColor: _mint.withOpacity(0.35),
+                              backgroundColor: _indigo,
+                              foregroundColor: Colors.white,
                               onTap: _handleResume,
                             ),
                           ],
@@ -862,7 +857,7 @@ class _CircleControlButton extends StatelessWidget {
   final bool isLoading;
   final Color backgroundColor;
   final Color foregroundColor;
-  final Color borderColor;
+  final Color? borderColor;
   final VoidCallback? onTap;
 
   const _CircleControlButton({
@@ -872,7 +867,7 @@ class _CircleControlButton extends StatelessWidget {
     this.isLoading = false,
     required this.backgroundColor,
     required this.foregroundColor,
-    required this.borderColor,
+    this.borderColor,
     required this.onTap,
   });
 
@@ -883,35 +878,31 @@ class _CircleControlButton extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
+          color: backgroundColor,
           shape: BoxShape.circle,
-          border: Border.all(color: borderColor, width: 1.5),
+          border: borderColor != null
+              ? Border.all(color: borderColor!, width: 1.2)
+              : null,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: isLoading
-              ? SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: foregroundColor,
-                  ),
-                )
-              : Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w800,
-                    color: foregroundColor,
-                  ),
+        alignment: Alignment.center,
+        child: isLoading
+            ? SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: foregroundColor,
                 ),
-        ),
+              )
+            : Text(
+                label,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w800,
+                  color: foregroundColor,
+                ),
+              ),
       ),
     );
   }
