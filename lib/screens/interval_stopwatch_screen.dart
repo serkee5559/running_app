@@ -734,13 +734,22 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                       const SizedBox(height: 18),
                       if (_isRunning)
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             _CircleControlButton(
+                              label: '중단',
+                              size: 64,
+                              fontSize: 13.5,
+                              backgroundColor: const Color(0xFFFEE2E2),
+                              foregroundColor: _red,
+                              borderColor: _red.withOpacity(0.3),
+                              onTap: _handlePause,
+                            ),
+                            _CircleControlButton(
                               label: '휴식',
-                              size: 68,
-                              fontSize: 14,
+                              size: 64,
+                              fontSize: 13.5,
                               backgroundColor: const Color(0xFFFEF3C7),
                               foregroundColor: const Color(0xFFD97706),
                               borderColor: _amber.withOpacity(0.35),
@@ -749,22 +758,13 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                             ),
                             _CircleControlButton(
                               label: '랩',
-                              size: 104,
-                              fontSize: 20,
+                              size: 136,
+                              fontSize: 24,
                               backgroundColor: const Color(0xFFEEF0FF),
                               foregroundColor: _indigo,
                               borderColor: _indigo.withOpacity(0.35),
                               onTap: () =>
                                   _recordAndSwitch(_IntervalKind.lap),
-                            ),
-                            _CircleControlButton(
-                              label: '중단',
-                              size: 68,
-                              fontSize: 14,
-                              backgroundColor: const Color(0xFFFEE2E2),
-                              foregroundColor: _red,
-                              borderColor: _red.withOpacity(0.3),
-                              onTap: _handlePause,
                             ),
                           ],
                         )
