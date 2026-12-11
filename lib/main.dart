@@ -54,7 +54,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  int _currentIndex = 2; // 계산기 기본 진입
+  int _currentIndex = 0; // 나의 달리기 기본 진입
   int _settingsVersion = 0;
 
   @override
