@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -389,30 +388,17 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '이동 경로 미리보기',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF141B24),
-                      ),
-                    ),
-                    Text(
-                      '0개 좌표',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6B7480),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                const Text(
+                  '1km 구간 기록',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF141B24),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  height: 150,
+                  height: 120,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF6F9FC),
                     borderRadius: BorderRadius.circular(14),
@@ -420,7 +406,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                   ),
                   child: const Center(
                     child: Text(
-                      '러닝을 시작하면 전체 화면으로 전환되며\n이동 경로가 그려집니다.',
+                      '러닝을 시작하면 전체 화면으로 전환되며\n1km마다 구간 기록이 표시됩니다.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -1006,7 +992,7 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
-                            '이동 경로 미리보기',
+                            '1km 구간 기록',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -1014,7 +1000,7 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                             ),
                           ),
                           Text(
-                            '${_points.length}개 좌표',
+                            '현재 ${distKm.toStringAsFixed(2)} / ${_nextKmTarget}.00 km',
                             style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF6B7480),
@@ -1024,61 +1010,25 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        height: 180,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF6F9FC),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE6ECF2)),
-                        ),
-                        child: _points.length < 2
-                            ? const Center(
-                                child: Text(
-                                  '이동하면 경로가 실시간으로 그려집니다.',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF8A94A0),
-                                  ),
-                                ),
-                              )
-                            : ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: CustomPaint(
-                                  painter: _RoutePathPainter(_points),
-                                  size: Size.infinite,
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_splits.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '1km 구간 스플릿',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF141B24),
+                      if (_splits.isEmpty)
+                        Container(
+                          height: 120,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6F9FC),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE6ECF2)),
                           ),
-                        ),
-                        const SizedBox(height: 10),
+                          child: const Center(
+                            child: Text(
+                              '1km에 도달하면 구간 기록이 자동으로 쌓입니다.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF8A94A0),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
                         ..._splits.reversed.map(
                           (s) => Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1124,10 +1074,9 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -1173,66 +1122,4 @@ class _TrackerMetric extends StatelessWidget {
   }
 }
 
-class _RoutePathPainter extends CustomPainter {
-  final List<_GpsPoint> points;
 
-  _RoutePathPainter(this.points);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
-
-    double minLat = points.first.lat;
-    double maxLat = points.first.lat;
-    double minLng = points.first.lng;
-    double maxLng = points.first.lng;
-
-    for (final p in points) {
-      minLat = math.min(minLat, p.lat);
-      maxLat = math.max(maxLat, p.lat);
-      minLng = math.min(minLng, p.lng);
-      maxLng = math.max(maxLng, p.lng);
-    }
-
-    const pad = 18.0;
-    final drawW = math.max(1.0, size.width - pad * 2);
-    final drawH = math.max(1.0, size.height - pad * 2);
-    final latSpan = math.max(0.0001, maxLat - minLat);
-    final lngSpan = math.max(0.0001, maxLng - minLng);
-
-    Offset toOffset(_GpsPoint p) {
-      final nx = (p.lng - minLng) / lngSpan;
-      final ny = 1.0 - ((p.lat - minLat) / latSpan);
-      return Offset(pad + nx * drawW, pad + ny * drawH);
-    }
-
-    final path = Path();
-    final first = toOffset(points.first);
-    path.moveTo(first.dx, first.dy);
-    for (int i = 1; i < points.length; i++) {
-      final pt = toOffset(points[i]);
-      path.lineTo(pt.dx, pt.dy);
-    }
-
-    final linePaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF5B5CE6), Color(0xFF7C3AED)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
-
-    canvas.drawPath(path, linePaint);
-
-    final startPaint = Paint()..color = const Color(0xFF5B5CE6);
-    final endPaint = Paint()..color = const Color(0xFF7C3AED);
-    canvas.drawCircle(first, 5, startPaint);
-    canvas.drawCircle(toOffset(points.last), 6, endPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RoutePathPainter oldDelegate) {
-    return oldDelegate.points.length != points.length;
-  }
-}
