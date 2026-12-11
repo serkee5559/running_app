@@ -1,17 +1,33 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 enum _IntervalKind { lap, rest }
+
+class _GpsPoint {
+  final double lat;
+  final double lng;
+  final DateTime time;
+
+  const _GpsPoint({
+    required this.lat,
+    required this.lng,
+    required this.time,
+  });
+}
 
 class _IntervalEntry {
   final _IntervalKind kind;
   final int number;
   final int durationMs;
+  final double distanceMeters;
 
   const _IntervalEntry({
     required this.kind,
     required this.number,
     required this.durationMs,
+    required this.distanceMeters,
   });
 }
 
@@ -32,12 +48,20 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
 
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _ticker;
+  StreamSubscription<Position>? _positionSub;
 
   bool _hasStarted = false;
   bool _isRunning = false;
+  bool _isStarting = false;
+  String? _statusMessage;
 
   int _totalBaseMs = 0;
   int _segmentStartTotalMs = 0;
+
+  double _totalMeters = 0.0;
+  double _segmentStartMeters = 0.0;
+  double? _lastAccuracyMeters;
+  final List<_GpsPoint> _points = [];
 
   _IntervalKind _currentKind = _IntervalKind.lap;
   int _lapCount = 1;
@@ -51,6 +75,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
   @override
   void dispose() {
     _ticker?.cancel();
+    _positionSub?.cancel();
     _stopwatch.stop();
     super.dispose();
   }
@@ -60,6 +85,74 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
   int get _currentSegmentMs =>
       (_currentTotalMs - _segmentStartTotalMs).clamp(0, 1 << 31);
 
+  double get _currentSegmentMeters =>
+      (_totalMeters - _segmentStartMeters).clamp(0.0, double.infinity);
+
+  Future<bool> _ensureLocationPermission() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (mounted) {
+        setState(() {
+          _statusMessage = '기기의 위치 서비스(GPS)가 꺼져 있습니다. 설정에서 켜 주세요.';
+        });
+      }
+      return false;
+    }
+
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied) {
+      if (mounted) {
+        setState(() {
+          _statusMessage = '위치 권한이 거부되어 GPS 거리 측정이 비활성화되었습니다.';
+        });
+      }
+      return false;
+    }
+    if (permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        setState(() {
+          _statusMessage = '위치 권한이 영구 거부되었습니다. 기기 설정에서 위치 권한을 허용해 주세요.';
+        });
+      }
+      return false;
+    }
+    return true;
+  }
+
+  LocationSettings _buildLocationSettings() {
+    if (kIsWeb) {
+      return WebSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 3,
+        maximumAge: const Duration(seconds: 5),
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        activityType: ActivityType.fitness,
+        distanceFilter: 5,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 5,
+        intervalDuration: const Duration(seconds: 2),
+      );
+    }
+    return const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 5,
+    );
+  }
+
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 30), (_) {
@@ -68,25 +161,106 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
     });
   }
 
-  void _handleStartOrResume() {
+  void _startPositionStream() {
+    _positionSub?.cancel();
+    _positionSub = Geolocator.getPositionStream(
+      locationSettings: _buildLocationSettings(),
+    ).listen(
+      (pos) {
+        if (!mounted || !_isRunning) return;
+        _onNewPosition(pos);
+      },
+      onError: (Object err) {
+        if (!mounted) return;
+        setState(() {
+          _statusMessage = 'GPS 수신 오류: $err';
+        });
+      },
+    );
+  }
+
+  void _onNewPosition(Position pos) {
+    final accuracy = pos.accuracy;
     setState(() {
-      if (!_hasStarted) {
-        _hasStarted = true;
-        _currentKind = _IntervalKind.lap;
-        _lapCount = 1;
-        _restCount = 0;
-        _totalBaseMs = 0;
-        _segmentStartTotalMs = 0;
-        _completedEntries.clear();
+      _lastAccuracyMeters = accuracy;
+      _statusMessage = null;
+    });
+
+    if (!kIsWeb && accuracy > 35) return;
+
+    final newPoint = _GpsPoint(
+      lat: pos.latitude,
+      lng: pos.longitude,
+      time: DateTime.now(),
+    );
+
+    if (_points.isNotEmpty) {
+      final prev = _points.last;
+      final deltaMeters = Geolocator.distanceBetween(
+        prev.lat,
+        prev.lng,
+        newPoint.lat,
+        newPoint.lng,
+      );
+      final dtSec =
+          newPoint.time.difference(prev.time).inMilliseconds / 1000.0;
+
+      if (deltaMeters < 1.5) return;
+      if (dtSec > 0 && (deltaMeters / dtSec) > 12.0) return;
+
+      setState(() {
+        _totalMeters += deltaMeters;
+        _points.add(newPoint);
+      });
+    } else {
+      setState(() {
+        _points.add(newPoint);
+      });
+    }
+  }
+
+  Future<void> _handleStartOrResume() async {
+    if (_isStarting) return;
+    final isFirstStart = !_hasStarted;
+
+    if (isFirstStart) {
+      setState(() {
+        _isStarting = true;
+        _statusMessage = null;
+      });
+      final ok = await _ensureLocationPermission();
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _isStarting = false);
+        return;
       }
+      _points.clear();
+      _totalMeters = 0.0;
+      _segmentStartMeters = 0.0;
+      _lastAccuracyMeters = null;
+      _currentKind = _IntervalKind.lap;
+      _lapCount = 1;
+      _restCount = 0;
+      _totalBaseMs = 0;
+      _segmentStartTotalMs = 0;
+      _completedEntries.clear();
+    } else {
+      _points.clear(); // 일시정지 사이 이동 점프 방지
+    }
+
+    setState(() {
+      _hasStarted = true;
       _isRunning = true;
+      _isStarting = false;
       _stopwatch.start();
     });
     _startTicker();
+    _startPositionStream();
   }
 
   void _handlePause() {
     _ticker?.cancel();
+    _positionSub?.cancel();
     _stopwatch.stop();
     setState(() {
       _totalBaseMs += _stopwatch.elapsedMilliseconds;
@@ -97,13 +271,19 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
 
   void _handleReset() {
     _ticker?.cancel();
+    _positionSub?.cancel();
     _stopwatch.stop();
     _stopwatch.reset();
     setState(() {
       _hasStarted = false;
       _isRunning = false;
+      _statusMessage = null;
       _totalBaseMs = 0;
       _segmentStartTotalMs = 0;
+      _totalMeters = 0.0;
+      _segmentStartMeters = 0.0;
+      _lastAccuracyMeters = null;
+      _points.clear();
       _currentKind = _IntervalKind.lap;
       _lapCount = 1;
       _restCount = 0;
@@ -115,6 +295,8 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
     if (!_isRunning) return;
     final nowTotalMs = _currentTotalMs;
     final segmentMs = (nowTotalMs - _segmentStartTotalMs).clamp(0, 1 << 31);
+    final segmentMeters =
+        (_totalMeters - _segmentStartMeters).clamp(0.0, double.infinity);
     final currentNumber =
         _currentKind == _IntervalKind.lap ? _lapCount : _restCount;
 
@@ -125,9 +307,11 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
           kind: _currentKind,
           number: currentNumber,
           durationMs: segmentMs,
+          distanceMeters: segmentMeters,
         ),
       );
       _segmentStartTotalMs = nowTotalMs;
+      _segmentStartMeters = _totalMeters;
       _currentKind = nextKind;
       if (nextKind == _IntervalKind.lap) {
         _lapCount++;
@@ -154,12 +338,20 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
     return '$mm:$ss.$cc';
   }
 
+  String _formatSegmentDistance(double meters) {
+    if (meters < 1000) {
+      return '${meters.round()} m';
+    }
+    return '${(meters / 1000.0).toStringAsFixed(2)} km';
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
 
     final totalMs = _currentTotalMs;
     final currentSegMs = _currentSegmentMs;
+    final currentSegMeters = _currentSegmentMeters;
     final currentNumber =
         _currentKind == _IntervalKind.lap ? _lapCount : _restCount;
 
@@ -182,7 +374,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
     }
 
     final statusLabel = !_hasStarted
-        ? '대기 중'
+        ? 'GPS 준비'
         : !_isRunning
             ? '일시정지'
             : _currentKind == _IntervalKind.lap
@@ -203,7 +395,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -218,45 +410,71 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
             ),
             child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: statusColor,
-                          shape: BoxShape.circle,
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _isRunning
+                                ? Icons.gps_fixed
+                                : Icons.gps_not_fixed,
+                            size: 13,
+                            color: statusColor,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: statusColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F7FB),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFECEEF6)),
+                      ),
+                      child: Text(
+                        _lastAccuracyMeters != null
+                            ? '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km · ±${_lastAccuracyMeters!.round()}m'
+                            : '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF3E4752),
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: statusColor,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     _formatMs(totalMs),
                     style: const TextStyle(
-                      fontSize: 58,
+                      fontSize: 56,
                       fontWeight: FontWeight.w300,
                       letterSpacing: -1.5,
                       height: 1.0,
@@ -265,71 +483,102 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    if (!_isRunning && _hasStarted)
+                const SizedBox(height: 20),
+                if (!_hasStarted)
+                  Center(
+                    child: _CircleControlButton(
+                      label: '시작',
+                      size: 104,
+                      fontSize: 19,
+                      isLoading: _isStarting,
+                      backgroundColor: const Color(0xFFD1FAE5),
+                      foregroundColor: const Color(0xFF059669),
+                      borderColor: _mint.withOpacity(0.35),
+                      onTap: _isStarting ? null : _handleStartOrResume,
+                    ),
+                  )
+                else if (_isRunning)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _CircleControlButton(
+                        label: '휴식',
+                        size: 68,
+                        fontSize: 14,
+                        backgroundColor: const Color(0xFFFEF3C7),
+                        foregroundColor: const Color(0xFFD97706),
+                        borderColor: _amber.withOpacity(0.35),
+                        onTap: () => _recordAndSwitch(_IntervalKind.rest),
+                      ),
+                      _CircleControlButton(
+                        label: '랩',
+                        size: 104,
+                        fontSize: 20,
+                        backgroundColor: const Color(0xFFEEF0FF),
+                        foregroundColor: _indigo,
+                        borderColor: _indigo.withOpacity(0.35),
+                        onTap: () => _recordAndSwitch(_IntervalKind.lap),
+                      ),
+                      _CircleControlButton(
+                        label: '중단',
+                        size: 68,
+                        fontSize: 14,
+                        backgroundColor: const Color(0xFFFEE2E2),
+                        foregroundColor: _red,
+                        borderColor: _red.withOpacity(0.3),
+                        onTap: _handlePause,
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
                       _CircleControlButton(
                         label: '재설정',
+                        size: 68,
+                        fontSize: 14,
                         backgroundColor: const Color(0xFFF3F4F6),
                         foregroundColor: const Color(0xFF374151),
                         borderColor: const Color(0xFFE5E7EB),
                         onTap: _handleReset,
-                      )
-                    else
-                      _CircleControlButton(
-                        label: '랩',
-                        backgroundColor: _isRunning
-                            ? const Color(0xFFEEF0FF)
-                            : const Color(0xFFF3F4F6),
-                        foregroundColor: _isRunning
-                            ? _indigo
-                            : const Color(0xFF9CA3AF),
-                        borderColor: _isRunning
-                            ? _indigo.withOpacity(0.25)
-                            : const Color(0xFFE5E7EB),
-                        onTap: _isRunning
-                            ? () => _recordAndSwitch(_IntervalKind.lap)
-                            : null,
                       ),
-                    _CircleControlButton(
-                      label: '휴식',
-                      backgroundColor: _isRunning
-                          ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFF3F4F6),
-                      foregroundColor: _isRunning
-                          ? const Color(0xFFD97706)
-                          : const Color(0xFF9CA3AF),
-                      borderColor: _isRunning
-                          ? _amber.withOpacity(0.3)
-                          : const Color(0xFFE5E7EB),
-                      onTap: _isRunning
-                          ? () => _recordAndSwitch(_IntervalKind.rest)
-                          : null,
-                    ),
-                    if (_isRunning)
-                      _CircleControlButton(
-                        label: '중단',
-                        backgroundColor: const Color(0xFFFEE2E2),
-                        foregroundColor: _red,
-                        borderColor: _red.withOpacity(0.25),
-                        onTap: _handlePause,
-                      )
-                    else
                       _CircleControlButton(
                         label: '시작',
+                        size: 104,
+                        fontSize: 19,
                         backgroundColor: const Color(0xFFD1FAE5),
                         foregroundColor: const Color(0xFF059669),
-                        borderColor: _mint.withOpacity(0.3),
+                        borderColor: _mint.withOpacity(0.35),
                         onTap: _handleStartOrResume,
                       ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          if (_statusMessage != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF5D487)),
+              ),
+              child: Text(
+                _statusMessage!,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF7A5600),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
@@ -347,7 +596,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
               child: !_hasStarted
                   ? const Center(
                       child: Text(
-                        '시작 버튼을 누르면 현재 구간이 실시간으로 기록됩니다.\n달리는 중 [랩] 또는 [휴식]을 눌러 구간을 쌓아보세요.',
+                        '시작 버튼을 누르면 GPS 거리가 연동되며\n랩과 휴식 기록이 시간·거리와 함께 쌓입니다.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13.5,
@@ -372,6 +621,8 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
                             kind: _currentKind,
                             number: currentNumber,
                             durationText: _formatMs(currentSegMs),
+                            distanceText:
+                                _formatSegmentDistance(currentSegMeters),
                             isLive: true,
                           );
                         }
@@ -387,6 +638,8 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
                           kind: entry.kind,
                           number: entry.number,
                           durationText: _formatMs(entry.durationMs),
+                          distanceText:
+                              _formatSegmentDistance(entry.distanceMeters),
                           isFastest: isFastest,
                           isSlowest: isSlowest,
                         );
@@ -402,6 +655,9 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen>
 
 class _CircleControlButton extends StatelessWidget {
   final String label;
+  final double size;
+  final double fontSize;
+  final bool isLoading;
   final Color backgroundColor;
   final Color foregroundColor;
   final Color borderColor;
@@ -409,6 +665,9 @@ class _CircleControlButton extends StatelessWidget {
 
   const _CircleControlButton({
     required this.label,
+    required this.size,
+    required this.fontSize,
+    this.isLoading = false,
     required this.backgroundColor,
     required this.foregroundColor,
     required this.borderColor,
@@ -420,8 +679,8 @@ class _CircleControlButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 78,
-        height: 78,
+        width: size,
+        height: size,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -433,14 +692,23 @@ class _CircleControlButton extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-              color: foregroundColor,
-            ),
-          ),
+          child: isLoading
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: foregroundColor,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w800,
+                    color: foregroundColor,
+                  ),
+                ),
         ),
       ),
     );
@@ -451,6 +719,7 @@ class _IntervalRecordRow extends StatelessWidget {
   final _IntervalKind kind;
   final int number;
   final String durationText;
+  final String distanceText;
   final bool isLive;
   final bool isFastest;
   final bool isSlowest;
@@ -459,6 +728,7 @@ class _IntervalRecordRow extends StatelessWidget {
     required this.kind,
     required this.number,
     required this.durationText,
+    required this.distanceText,
     this.isLive = false,
     this.isFastest = false,
     this.isSlowest = false,
@@ -481,7 +751,7 @@ class _IntervalRecordRow extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           Container(
@@ -534,13 +804,34 @@ class _IntervalRecordRow extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          Text(
-            durationText,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: isLive ? FontWeight.w800 : FontWeight.w600,
-              color: textColor,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F7FB),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              distanceText,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF5C6672),
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 82,
+            child: Text(
+              durationText,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: isLive ? FontWeight.w800 : FontWeight.w600,
+                color: textColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
