@@ -62,14 +62,6 @@ class AppTheme {
         bodySmall: TextStyle(
             fontSize: 12, color: AppColors.textSecondary, height: 1.35),
       ),
-      cardTheme: CardTheme(
-        color: AppColors.cardSurface,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.brandBlue,
@@ -145,11 +137,6 @@ class AppTheme {
         showDragHandle: true,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      ),
-      dialogTheme: DialogTheme(
-        backgroundColor: AppColors.cardSurface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
