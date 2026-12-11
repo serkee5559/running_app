@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  geolocator: ^13.0.2
+  geolocator: ^12.0.0
   health: ^10.2.0
   http: ^1.2.1
   kakao_flutter_sdk_user: ^1.9.5

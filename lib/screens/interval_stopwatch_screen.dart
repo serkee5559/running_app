@@ -340,10 +340,9 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
 
   LocationSettings _buildLocationSettings() {
     if (kIsWeb) {
-      return WebSettings(
+      return const LocationSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 3,
-        maximumAge: const Duration(seconds: 5),
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
