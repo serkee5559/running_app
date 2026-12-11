@@ -77,6 +77,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
   KakaoUserProfile? _profile;
   List<RunRecord> _records = [];
   late final PageController _monthPageController;
+  int _dragStartMonthPage = 0;
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   bool _isCalendarMode = false;
   int? _selectedDay;
@@ -695,29 +696,44 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   height: pageViewHeight,
-                  child: PageView.builder(
-                    controller: _monthPageController,
-                    reverse: true,
-                    clipBehavior: Clip.none,
-                    itemCount: _totalMonthPages(),
-                    onPageChanged: (pageIndex) {
-                      final nextMonth = _monthForPage(pageIndex);
-                      setState(() {
-                        _selectedMonth = nextMonth;
-                        _selectedDay = null;
-                      });
+                  child: NotificationListener<ScrollStartNotification>(
+                    onNotification: (notification) {
+                      if (notification.metrics.axis == Axis.horizontal &&
+                          notification.dragDetails != null &&
+                          _monthPageController.hasClients) {
+                        _dragStartMonthPage =
+                            _monthPageController.page?.round() ??
+                                _pageForMonth(_selectedMonth);
+                      }
+                      return false;
                     },
-                    itemBuilder: (_, pageIndex) {
-                      final pageMonth = _monthForPage(pageIndex);
-                      return Align(
-                        alignment: Alignment.topCenter,
-                        child: _buildMonthlySummaryCard(
-                          pageMonth,
-                          months,
-                          activeMonth,
-                        ),
-                      );
-                    },
+                    child: PageView.builder(
+                      controller: _monthPageController,
+                      reverse: true,
+                      physics: _SingleMonthPagePhysics(
+                        getAnchorPage: () => _dragStartMonthPage,
+                      ),
+                      clipBehavior: Clip.none,
+                      itemCount: _totalMonthPages(),
+                      onPageChanged: (pageIndex) {
+                        final nextMonth = _monthForPage(pageIndex);
+                        setState(() {
+                          _selectedMonth = nextMonth;
+                          _selectedDay = null;
+                        });
+                      },
+                      itemBuilder: (_, pageIndex) {
+                        final pageMonth = _monthForPage(pageIndex);
+                        return Align(
+                          alignment: Alignment.topCenter,
+                          child: _buildMonthlySummaryCard(
+                            pageMonth,
+                            months,
+                            activeMonth,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 );
               },
@@ -2404,6 +2420,82 @@ class _RunSplitBarChart extends StatelessWidget {
           }),
         ],
       ),
+    );
+  }
+}
+
+class _SingleMonthPagePhysics extends PageScrollPhysics {
+  final int Function() getAnchorPage;
+
+  const _SingleMonthPagePhysics({
+    required this.getAnchorPage,
+    super.parent,
+  });
+
+  @override
+  _SingleMonthPagePhysics applyTo(ScrollPhysics? ancestor) {
+    return _SingleMonthPagePhysics(
+      getAnchorPage: getAnchorPage,
+      parent: buildParent(ancestor),
+    );
+  }
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    final w = position.viewportDimension;
+    if (w <= 0) return super.applyPhysicsToUserOffset(position, offset);
+    final anchor = getAnchorPage();
+    final minPx = math.max(position.minScrollExtent, (anchor - 1) * w);
+    final maxPx = math.min(position.maxScrollExtent, (anchor + 1) * w);
+    final nextPx = position.pixels - offset;
+    if (nextPx < minPx) {
+      return position.pixels - minPx;
+    }
+    if (nextPx > maxPx) {
+      return position.pixels - maxPx;
+    }
+    return super.applyPhysicsToUserOffset(position, offset);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final w = position.viewportDimension;
+    if (w <= 0) return super.createBallisticSimulation(position, velocity);
+    final tol = toleranceFor(position);
+    final anchor = getAnchorPage();
+    final currentPage = position.pixels / w;
+    final minPage = (position.minScrollExtent / w).ceil();
+    final maxPage = (position.maxScrollExtent / w).floor();
+
+    int targetPage;
+    if (velocity.abs() >= tol.velocity) {
+      if (velocity > 0) {
+        targetPage = currentPage >= anchor ? anchor + 1 : anchor;
+      } else {
+        targetPage = currentPage <= anchor ? anchor - 1 : anchor;
+      }
+    } else {
+      targetPage = currentPage.round();
+    }
+
+    targetPage =
+        targetPage.clamp(anchor - 1, anchor + 1).clamp(minPage, maxPage);
+    final targetPixels = targetPage * w;
+
+    if ((targetPixels - position.pixels).abs() < tol.distance &&
+        velocity.abs() < tol.velocity) {
+      return null;
+    }
+
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      targetPixels,
+      velocity.clamp(-1400.0, 1400.0),
+      tolerance: tol,
     );
   }
 }
