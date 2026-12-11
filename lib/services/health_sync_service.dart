@@ -239,7 +239,7 @@ class HealthSyncService {
 
       final deduplicatedRuns = deduplicateRunsByPriority(runs);
       final emptyMsg = defaultTargetPlatform == TargetPlatform.iOS
-          ? '최근 $days일 내 불러올 러닝 기록이 없습니다. (조회된 전체 운동: ${workoutPoints.length}건)\n아이폰 [설정 > 건강 > 데이터 접근 및 기기 > 달리고]에서 운동·거리 읽기가 켜져 있는지 확인해 주세요.'
+          ? '최근 $days일 내 불러올 러닝 기록이 없습니다. (조회된 전체 운동: ${workoutPoints.length}건)\n아이폰 [설정 > 건강 > 데이터 접근 및 기기 > 달리GO]에서 운동·거리 읽기가 켜져 있는지 확인해 주세요.'
           : '최근 $days일 내 러닝 기록이 없습니다.';
       return HealthSyncResult(
         supported: true,
@@ -316,7 +316,7 @@ class HealthSyncService {
         authorized: true,
         records: deduplicatedRuns,
         message: deduplicatedRuns.isEmpty
-            ? '최근 $days일 내 불러올 러닝 기록이 없습니다. (조회된 전체 운동: $totalWorkouts건)\n아이폰 [설정 > 건강 > 데이터 접근 및 기기 > 달리고]에서 운동·거리 읽기가 켜져 있는지 확인해 주세요.'
+            ? '최근 $days일 내 불러올 러닝 기록이 없습니다. (조회된 전체 운동: $totalWorkouts건)\n아이폰 [설정 > 건강 > 데이터 접근 및 기기 > 달리GO]에서 운동·거리 읽기가 켜져 있는지 확인해 주세요.'
             : '${deduplicatedRuns.length}개의 러닝 기록을 불러왔습니다.',
       );
     } on PlatformException catch (e) {

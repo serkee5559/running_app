@@ -22,7 +22,7 @@ class RunningInfoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '달리고 - 페이스 계산기 & 대회정보',
+      title: '달리GO - 페이스 계산기 & 대회정보',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: const MainShell(),
@@ -164,7 +164,7 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           const Text(
-            '달리고',
+            '달리GO',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,

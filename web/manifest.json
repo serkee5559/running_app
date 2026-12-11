@@ -1,6 +1,6 @@
 {
-    "name": "달리고 - 페이스 계산기 & 대회정보",
-    "short_name": "달리고",
+    "name": "달리GO - 페이스 계산기 & 대회정보",
+    "short_name": "달리GO",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
