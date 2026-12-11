@@ -11,11 +11,12 @@ class AppColors {
   static const Color softIndigoBg = Color(0xFFEEF0FF);
   static const Color softMint = Color(0xFF10B981);
 
-  static const Color background = Color(0xFFF6F7FB);
+  static const Color background = Colors.white;
   static const Color cardSurface = Colors.white;
-  static const Color textPrimary = Color(0xFF181A2A);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color borderLight = Color(0xFFECEEF6);
+  static const Color surfaceSubtle = Color(0xFFF6F7FA);
+  static const Color textPrimary = Color(0xFF14161F);
+  static const Color textSecondary = Color(0xFF6E7585);
+  static const Color borderLight = Color(0xFFECEEF3);
 
   static const LinearGradient brandGradient = LinearGradient(
     colors: [teal, blue],
