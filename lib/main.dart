@@ -225,31 +225,7 @@ class _MainShellState extends State<MainShell> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 22,
-                      margin: const EdgeInsets.only(right: 10),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.brandGradient,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ),
-                    const Text(
-                      '달리고 메뉴',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(color: AppColors.borderLight),
+              const SizedBox(height: 12),
               ...List.generate(_menus.length, (i) {
                 final m = _menus[i];
                 final selected = i == _currentIndex;
@@ -276,24 +252,6 @@ class _MainShellState extends State<MainShell> {
                   },
                 );
               }),
-              const Divider(color: AppColors.borderLight),
-              ListTile(
-                leading: const Icon(
-                  Icons.settings_outlined,
-                  color: AppColors.textSecondary,
-                ),
-                title: const Text(
-                  '설정',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  _openSettings();
-                },
-              ),
             ],
           ),
         ),
