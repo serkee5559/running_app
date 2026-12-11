@@ -112,7 +112,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFEBEEF3)),
             ),
             child: Column(
               children: [
@@ -156,7 +155,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFFF6F7FB),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFEBEEF3)),
                       ),
                       child: const Text(
                         '총 0.00 km',
@@ -226,7 +224,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF5D487)),
               ),
               child: Text(
                 _statusMessage!,
@@ -244,7 +241,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFEBEEF3)),
               ),
               child: const Center(
                 child: Text(
@@ -605,7 +601,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFEBEEF3)),
                   ),
                   child: Column(
                     children: [
@@ -651,8 +646,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFF6F7FB),
                               borderRadius: BorderRadius.circular(20),
-                              border:
-                                  Border.all(color: const Color(0xFFEBEEF3)),
                             ),
                             child: Text(
                               _lastAccuracyMeters != null
@@ -728,7 +721,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               fontSize: 13.5,
                               backgroundColor: const Color(0xFFF0F9FD),
                               foregroundColor: _indigo,
-                              borderColor: const Color(0xFFCFE7FB),
                               onTap: () =>
                                   _recordAndSwitch(_IntervalKind.rest),
                             ),
@@ -779,7 +771,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFF5D487)),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -797,7 +788,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFEBEEF3)),
                     ),
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(
@@ -857,7 +847,6 @@ class _CircleControlButton extends StatelessWidget {
   final bool isLoading;
   final Color backgroundColor;
   final Color foregroundColor;
-  final Color? borderColor;
   final VoidCallback? onTap;
 
   const _CircleControlButton({
@@ -867,7 +856,6 @@ class _CircleControlButton extends StatelessWidget {
     this.isLoading = false,
     required this.backgroundColor,
     required this.foregroundColor,
-    this.borderColor,
     required this.onTap,
   });
 
@@ -881,9 +869,6 @@ class _CircleControlButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: backgroundColor,
           shape: BoxShape.circle,
-          border: borderColor != null
-              ? Border.all(color: borderColor!, width: 1.2)
-              : null,
         ),
         alignment: Alignment.center,
         child: isLoading

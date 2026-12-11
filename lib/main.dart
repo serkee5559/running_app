@@ -238,8 +238,7 @@ class _MainShellState extends State<MainShell> {
                     m.title,
                     style: TextStyle(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color:
-                          selected ? m.accentColor : AppColors.textPrimary,
+                      color: selected ? m.accentColor : AppColors.textPrimary,
                     ),
                   ),
                   selected: selected,
@@ -330,67 +329,72 @@ class _MainShellState extends State<MainShell> {
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: AppColors.borderLight,
-                            width: 1.2,
-                          ),
                         ),
                         child: Row(
                           children: List.generate(_menus.length, (idx) {
                             final m = _menus[idx];
                             final selected = idx == _currentIndex;
                             return Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  setState(() {
-                                    _currentIndex = idx;
-                                    _isChromeCompact = false;
-                                  });
-                                  FirebaseUserService.logAppUsage(
-                                    type: 'screen_view',
-                                    target: m.title,
-                                  );
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  curve: Curves.easeOutCubic,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 5,
-                                    horizontal: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? m.accentColor.withOpacity(0.12)
-                                        : Colors.transparent,
+                              child: Semantics(
+                                button: true,
+                                selected: selected,
+                                label: m.title,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
                                     borderRadius: BorderRadius.circular(22),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        m.icon,
-                                        size: 19,
+                                    onTap: () {
+                                      setState(() {
+                                        _currentIndex = idx;
+                                        _isChromeCompact = false;
+                                      });
+                                      FirebaseUserService.logAppUsage(
+                                        type: 'screen_view',
+                                        target: m.title,
+                                      );
+                                    },
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      curve: Curves.easeOutCubic,
+                                      constraints:
+                                          const BoxConstraints(minHeight: 48),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6, horizontal: 4),
+                                      decoration: BoxDecoration(
                                         color: selected
-                                            ? m.accentColor
-                                            : const Color(0xFF4B5563),
+                                            ? m.accentColor.withOpacity(0.12)
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(22),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        m.shortLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: selected
-                                              ? FontWeight.w800
-                                              : FontWeight.w600,
-                                          color: selected
-                                              ? m.accentColor
-                                              : const Color(0xFF4B5563),
-                                        ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            m.icon,
+                                            size: 20,
+                                            color: selected
+                                                ? m.accentColor
+                                                : const Color(0xFF4B5563),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            m.shortLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: selected
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w600,
+                                              color: selected
+                                                  ? m.accentColor
+                                                  : const Color(0xFF4B5563),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),

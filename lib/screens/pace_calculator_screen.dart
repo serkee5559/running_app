@@ -484,10 +484,6 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                                       const EdgeInsets.symmetric(horizontal: 6),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color:
-                                          Colors.white.withOpacity(0.5),
-                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,

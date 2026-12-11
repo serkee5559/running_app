@@ -676,7 +676,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
       onRefresh: _refreshRecords,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 100),
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 100),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -686,14 +686,14 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     .scale(1.0)
                     .clamp(1.0, 1.35);
                 final cardInnerWidth =
-                    (constraints.maxWidth - 38).clamp(200.0, 800.0);
+                    (constraints.maxWidth - 44).clamp(200.0, 800.0);
                 final cellWidth = (cardInnerWidth - 36) / 7;
                 final cellHeight = cellWidth / 0.92;
                 final calendarGridHeight = 6 * cellHeight + 5 * 6;
-                final baseHeaderAndStats = 218.0 * textScale;
+                final baseHeaderAndStats = 260.0 * textScale;
                 final chartSectionHeight = _isCalendarMode
-                    ? (26.0 * textScale + calendarGridHeight + 10.0)
-                    : (144.0 + 6.0 + 18.0 * textScale + 8.0);
+                    ? (26.0 * textScale + calendarGridHeight + 60.0)
+                    : (144.0 + 6.0 + 20.0 * textScale + 46.0);
                 final pageViewHeight = baseHeaderAndStats + chartSectionHeight;
 
                 return AnimatedContainer(
@@ -882,7 +882,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFEBEEF3)),
                 ),
                 child: Center(
                   child: Text(
@@ -1062,8 +1061,18 @@ class _MyRunScreenState extends State<MyRunScreen> {
     final cardSelectedDay = isActiveCard ? _selectedDay : null;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF202A38).withOpacity(0.055),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1204,9 +1213,9 @@ class _MyRunScreenState extends State<MyRunScreen> {
                       Text(
                         '${cardMonth.year}년 ${cardMonth.month}월',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF14161F),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF292A2C),
                         ),
                       ),
                       const SizedBox(width: 2),
@@ -1225,7 +1234,11 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   IconButton(
                     tooltip: '새로고침',
                     onPressed: _isRefreshing ? null : _refreshRecords,
-                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFF2F3F5),
+                      minimumSize: const Size(42, 42),
+                      padding: EdgeInsets.zero,
+                    ),
                     icon: _isRefreshing
                         ? const SizedBox(
                             width: 16,
@@ -1244,11 +1257,15 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   IconButton(
                     tooltip: '기록 추가',
                     onPressed: _openAddRecordDialog,
-                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF3592FD),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(42, 42),
+                      padding: EdgeInsets.zero,
+                    ),
                     icon: const Icon(
                       Icons.add_rounded,
-                      size: 25,
-                      color: Color(0xFF14161F),
+                      size: 24,
                     ),
                   ),
                 ],
@@ -1256,6 +1273,15 @@ class _MyRunScreenState extends State<MyRunScreen> {
             ],
           ),
           const SizedBox(height: 10),
+          const Text(
+            '이번 달 누적 거리',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF6E7378),
+            ),
+          ),
+          const SizedBox(height: 5),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -1263,11 +1289,11 @@ class _MyRunScreenState extends State<MyRunScreen> {
               Text(
                 totalDist.toStringAsFixed(1),
                 style: const TextStyle(
-                  fontSize: 44,
+                  fontSize: 48,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -1.4,
                   height: 1.0,
-                  color: Color(0xFF14161F),
+                  color: _tealPrimary,
                 ),
               ),
               const SizedBox(width: 6),
@@ -1284,67 +1310,74 @@ class _MyRunScreenState extends State<MyRunScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              _MonthlyStatCard(
-                value: '${monthRecords.length}',
-                label: '러닝',
-              ),
-              _MonthlyStatCard(
-                value: avgPace,
-                label: '평균 페이스',
-              ),
+              _MonthlyStatCard(value: '${monthRecords.length}', label: '러닝'),
+              const SizedBox(width: 8),
+              _MonthlyStatCard(value: avgPace, label: '평균 페이스'),
+              const SizedBox(width: 8),
               _MonthlyStatCard(
                 value: _formatTotalDuration(totalSec),
                 label: '시간',
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                _isCalendarMode ? '월간 달력' : '일별 거리',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF6E7585),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ModeToggleChip(
-                    label: '그래프',
-                    selected: !_isCalendarMode,
-                    onTap: () => setState(() => _isCalendarMode = false),
-                  ),
-                  const SizedBox(width: 6),
-                  _ModeToggleChip(
-                    label: '달력',
-                    selected: _isCalendarMode,
-                    onTap: () => setState(() => _isCalendarMode = true),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (_isCalendarMode)
-            _MonthlyRunCalendar(
-              month: cardMonth,
-              daysInMonth: daysInMonth,
-              dailyDistances: dailyDistances,
-              selectedDay: cardSelectedDay,
-              onDayTap: _toggleDayFilter,
-            )
-          else
-            _MonthlyRunBarChart(
-              daysInMonth: daysInMonth,
-              dailyDistances: dailyDistances,
-              averageKm: avgDailyKm,
-              selectedDay: cardSelectedDay,
-              onDayTap: _toggleDayFilter,
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F8FA),
+              borderRadius: BorderRadius.circular(20),
             ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _isCalendarMode ? '월간 달력' : '일별 거리',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF292A2C),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _ModeToggleChip(
+                          label: '그래프',
+                          selected: !_isCalendarMode,
+                          onTap: () => setState(() => _isCalendarMode = false),
+                        ),
+                        const SizedBox(width: 6),
+                        _ModeToggleChip(
+                          label: '달력',
+                          selected: _isCalendarMode,
+                          onTap: () => setState(() => _isCalendarMode = true),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_isCalendarMode)
+                  _MonthlyRunCalendar(
+                    month: cardMonth,
+                    daysInMonth: daysInMonth,
+                    dailyDistances: dailyDistances,
+                    selectedDay: cardSelectedDay,
+                    onDayTap: _toggleDayFilter,
+                  )
+                else
+                  _MonthlyRunBarChart(
+                    daysInMonth: daysInMonth,
+                    dailyDistances: dailyDistances,
+                    averageKm: avgDailyKm,
+                    selectedDay: cardSelectedDay,
+                    onDayTap: _toggleDayFilter,
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1363,30 +1396,38 @@ class _MonthlyStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF14161F),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F8FA),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF292A2C),
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF6E7585),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF6E7378),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1409,9 +1450,9 @@ class _ModeToggleChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF14161F) : const Color(0xFFF3F4F8),
+          color: selected ? const Color(0xFF3592FD) : Colors.white,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
@@ -1507,18 +1548,10 @@ class _MonthlyRunCalendar extends StatelessWidget {
                       ? const Color(0xFF3592FD)
                       : hasRun
                           ? const Color(0xFFF0F9FD)
-                          : const Color(0xFFF9FAFC),
+                          : isToday
+                              ? const Color(0xFFEAF4FF)
+                              : const Color(0xFFF9FAFC),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF3592FD)
-                        : isToday
-                            ? const Color(0xFF3592FD)
-                            : hasRun
-                                ? const Color(0xFFCFE7FB)
-                                : const Color(0xFFF1F3F9),
-                    width: isToday && !isSelected ? 1.5 : 1.0,
-                  ),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                 child: Column(
@@ -1872,7 +1905,6 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
         decoration: BoxDecoration(
           color: const Color(0xFFF6F9FC),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE8EFF6)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2015,7 +2047,6 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
                 label: const Text('이 기록 삭제'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.redAccent,
-                  side: const BorderSide(color: Colors.redAccent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -2096,7 +2127,6 @@ class _RunSplitBarChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF6F9FC),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6ECF2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2280,11 +2310,6 @@ class _RunSplitBarChart extends StatelessWidget {
                               ? _mintAccent.withOpacity(0.14)
                               : Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isFastest
-                                ? _mintAccent.withOpacity(0.45)
-                                : const Color(0xFFE3EAF2),
-                          ),
                         ),
                         child: Text(
                           distLabel,

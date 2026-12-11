@@ -57,6 +57,50 @@ class HealthSyncService {
       (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.android);
 
+  /// Saves a completed GPS run as a workout in Apple Health or Health Connect.
+  /// Returns an error message when the platform denies or rejects the save.
+  Future<String?> saveRunningWorkout({
+    required DateTime start,
+    required DateTime end,
+    required double distanceKm,
+    required String title,
+  }) async {
+    if (!isSupportedPlatform) {
+      return '건강 앱 저장은 iOS 또는 Android 기기에서 사용할 수 있습니다.';
+    }
+
+    try {
+      final health = Health();
+      await health.configure(useHealthConnectIfAvailable: true);
+
+      final types = defaultTargetPlatform == TargetPlatform.android
+          ? [HealthDataType.WORKOUT, HealthDataType.DISTANCE_WALKING_RUNNING]
+          : [HealthDataType.WORKOUT];
+      final permissions = List<HealthDataAccess>.filled(
+        types.length,
+        HealthDataAccess.WRITE,
+      );
+      final authorized = await health
+          .requestAuthorization(types, permissions: permissions)
+          .timeout(const Duration(seconds: 30));
+      if (!authorized) return '건강 앱 저장 권한이 허용되지 않았습니다.';
+
+      final saved = await health
+          .writeWorkoutData(
+            activityType: HealthWorkoutActivityType.RUNNING,
+            start: start,
+            end: end,
+            totalDistance: (distanceKm * 1000).round(),
+            totalDistanceUnit: HealthDataUnit.METER,
+            title: title,
+          )
+          .timeout(const Duration(seconds: 30));
+      return saved ? null : '건강 앱이 러닝 기록 저장을 완료하지 못했습니다.';
+    } catch (error) {
+      return '건강 앱 저장에 실패했습니다: $error';
+    }
+  }
+
   Future<HealthSyncResult> fetchRecentRunningWorkouts({int days = 90}) async {
     if (!isSupportedPlatform) {
       return const HealthSyncResult(

@@ -93,10 +93,6 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
                                         ? Colors.white
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1.3,
-                                    ),
                                   ),
                                   child: Text(
                                     _labels[i],

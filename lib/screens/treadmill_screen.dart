@@ -150,13 +150,10 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
+                          color: _editingInt
+                              ? Colors.white.withOpacity(0.12)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _editingInt
-                                ? const Color(0xFF3592FD)
-                                : Colors.transparent,
-                            width: 2,
-                          ),
                         ),
                         child: Row(
                           children: [
@@ -194,13 +191,10 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
+                          color: !_editingInt
+                              ? Colors.white.withOpacity(0.12)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: !_editingInt
-                                ? const Color(0xFF3592FD)
-                                : Colors.transparent,
-                            width: 2,
-                          ),
                         ),
                         child: _SevenSegmentDigit(
                           digit: _hasInput ? _decPart : null,

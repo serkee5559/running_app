@@ -356,11 +356,6 @@ class _RacesScreenState extends State<RacesScreen> {
                         foregroundColor: race.url.trim().isNotEmpty
                             ? _purpleDark
                             : const Color(0xFF888888),
-                        side: BorderSide(
-                          color: race.url.trim().isNotEmpty
-                              ? _purpleDark
-                              : const Color(0xFFCCCCCC),
-                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -490,7 +485,6 @@ class _RacesScreenState extends State<RacesScreen> {
             decoration: BoxDecoration(
               color: const Color(0xFFF6F8FA),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEBEEF3)),
             ),
             child: Row(
               children: [

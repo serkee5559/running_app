@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
+import '../services/health_sync_service.dart';
 import '../services/kakao_auth_service.dart';
 import '../theme/app_theme.dart';
 import 'interval_stopwatch_screen.dart';
@@ -137,7 +138,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borderLight),
             ),
             child: Row(
               children: List.generate(2, (i) {
@@ -286,7 +286,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF5D487)),
               ),
               child: Text(
                 _statusMessage!,
@@ -374,7 +373,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF6F9FC),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE6ECF2)),
                   ),
                   child: const Center(
                     child: Text(
@@ -661,9 +659,19 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
       );
     }
 
+    final healthSaveError = await HealthSyncService().saveRunningWorkout(
+      start: now.subtract(Duration(seconds: durationSec)),
+      end: now,
+      distanceKm: record.distanceKm,
+      title: record.title,
+    );
+
     if (!mounted) return;
+    final healthMessage = healthSaveError == null
+        ? '건강 앱에도 저장했습니다.'
+        : healthSaveError;
     Navigator.of(context).pop(
-      '${record.distanceKm.toStringAsFixed(2)} km (${record.durationFormatted}) 기록을 저장했습니다.',
+      '${record.distanceKm.toStringAsFixed(2)} km (${record.durationFormatted}) 기록을 저장했습니다. $healthMessage',
     );
   }
 
@@ -854,7 +862,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFF5D487)),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -974,7 +981,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF6F9FC),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE6ECF2)),
                           ),
                           child: const Center(
                             child: Text(

@@ -49,7 +49,6 @@ class StyledDropdown<T> extends StatelessWidget {
   final String? label;
   final String? hint;
   final Color? fillColor;
-  final Color borderColor;
   final Color textColor;
 
   const StyledDropdown({
@@ -60,7 +59,6 @@ class StyledDropdown<T> extends StatelessWidget {
     this.label,
     this.hint,
     this.fillColor,
-    this.borderColor = Colors.white70,
     this.textColor = Colors.white,
   });
 
@@ -210,7 +208,6 @@ class StyledDropdown<T> extends StatelessWidget {
           decoration: BoxDecoration(
             color: fillColor ?? Colors.white.withOpacity(0.14),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor, width: 1.2),
           ),
           child: Row(
             children: [
@@ -287,7 +284,6 @@ class ResultCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEBEEF3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

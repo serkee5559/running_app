@@ -51,7 +51,6 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borderLight),
             ),
             child: Row(
               children: List.generate(_subMenus.length, (i) {
