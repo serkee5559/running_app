@@ -44,8 +44,8 @@ class RunTrackerScreen extends StatefulWidget {
 }
 
 class _RunTrackerScreenState extends State<RunTrackerScreen> {
-  static const Color _teal = Color(0xFF5B5CE6);
-  static const Color _blue = Color(0xFF7C3AED);
+  static const Color _teal = Color(0xFF3592FD);
+  static const Color _blue = Color(0xFF3592FD);
 
   int _subIndex = 0;
 
@@ -138,13 +138,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.borderLight),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.navy.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
             child: Row(
               children: List.generate(2, (i) {
@@ -206,13 +199,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: _teal.withOpacity(0.28),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -318,13 +304,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: TextField(
               controller: _titleController,
@@ -377,13 +356,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,8 +407,8 @@ class _GpsRunFullPopup extends StatefulWidget {
 }
 
 class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
-  static const Color _teal = Color(0xFF5B5CE6);
-  static const Color _blue = Color(0xFF7C3AED);
+  static const Color _teal = Color(0xFF3592FD);
+  static const Color _blue = Color(0xFF3592FD);
   static const String _recordsKey = 'my_run_records_v1';
 
   StreamSubscription<Position>? _positionSub;
@@ -771,13 +743,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _teal.withOpacity(0.28),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -977,13 +942,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

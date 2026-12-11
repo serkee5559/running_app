@@ -11,7 +11,7 @@ class TrackCalculatorScreen extends StatefulWidget {
 }
 
 class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
-  static const Color _brickRed = Color(0xFF5B5CE6);
+  static const Color _brickRed = Color(0xFF3592FD);
   static const Color _darkBrick = Color(0xFF1F477B);
   static const Color _lightTab = Color(0xFFDCE7FB);
 
@@ -124,13 +124,6 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
             decoration: BoxDecoration(
               color: _brickRed,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: _brickRed.withOpacity(0.25),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
             child: Column(
               children: [

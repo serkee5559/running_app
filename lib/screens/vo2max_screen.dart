@@ -64,13 +64,6 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
             decoration: BoxDecoration(
               color: _vividRed,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: _vividRed.withOpacity(0.28),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
             child: Column(
               children: [

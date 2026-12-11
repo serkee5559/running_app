@@ -15,7 +15,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const Color _tealPrimary = Color(0xFF5B5CE6);
+  static const Color _tealPrimary = Color(0xFF3592FD);
   static const String _recordsKey = 'my_run_records_v1';
   static const String _appleKey = 'sync_apple_v1';
   static const String _androidKey = 'sync_android_v1';
@@ -285,14 +285,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFECEEF6)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
+                border: Border.all(color: const Color(0xFFEBEEF3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,14 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFECEEF6)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
+                border: Border.all(color: const Color(0xFFEBEEF3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

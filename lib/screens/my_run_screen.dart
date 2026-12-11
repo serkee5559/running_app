@@ -69,7 +69,7 @@ class MyRunScreen extends StatefulWidget {
 }
 
 class _MyRunScreenState extends State<MyRunScreen> {
-  static const Color _tealPrimary = Color(0xFF5B5CE6);
+  static const Color _tealPrimary = Color(0xFF3592FD);
   static const String _recordsKey = 'my_run_records_v1';
 
   final KakaoAuthService _kakaoAuth = KakaoAuthService();
@@ -289,7 +289,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF181A2A),
+                                        color: Color(0xFF14161F),
                                       ),
                                     ),
                                   ),
@@ -298,7 +298,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                     final isSelected = s.value == selectedSource;
                                     return Material(
                                       color: isSelected
-                                          ? const Color(0xFFEEF0FF)
+                                          ? const Color(0xFFF0F9FD)
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(12),
                                       child: InkWell(
@@ -324,7 +324,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                                         : FontWeight.w600,
                                                     color: isSelected
                                                         ? _tealPrimary
-                                                        : const Color(0xFF181A2A),
+                                                        : const Color(0xFF14161F),
                                                   ),
                                                 ),
                                               ),
@@ -835,7 +835,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF181A2A),
+                      color: Color(0xFF14161F),
                     ),
                   ),
                   if (_selectedDay != null)
@@ -848,7 +848,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEEF0FF),
+                          color: const Color(0xFFF0F9FD),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Row(
@@ -882,7 +882,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFECEEF6)),
+                  border: Border.all(color: const Color(0xFFEBEEF3)),
                 ),
                 child: Center(
                   child: Text(
@@ -1112,7 +1112,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF181A2A),
+                                    color: Color(0xFF14161F),
                                   ),
                                 ),
                               ),
@@ -1131,7 +1131,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                             m.month == activeMonth.month;
                                     return Material(
                                       color: isSelected
-                                          ? const Color(0xFFEEF0FF)
+                                          ? const Color(0xFFF0F9FD)
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(12),
                                       child: InkWell(
@@ -1171,7 +1171,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                                     color: isSelected
                                                         ? _tealPrimary
                                                         : const Color(
-                                                            0xFF181A2A),
+                                                            0xFF14161F),
                                                   ),
                                                 ),
                                               ),
@@ -1466,7 +1466,7 @@ class _MonthlyRunCalendar extends StatelessWidget {
                     color: idx == 0
                         ? const Color(0xFFEF4444)
                         : idx == 6
-                            ? const Color(0xFF5B5CE6)
+                            ? const Color(0xFF3592FD)
                             : const Color(0xFF8A94A0),
                   ),
                 ),
@@ -1504,18 +1504,18 @@ class _MonthlyRunCalendar extends StatelessWidget {
                 duration: const Duration(milliseconds: 160),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFF5B5CE6)
+                      ? const Color(0xFF3592FD)
                       : hasRun
-                          ? const Color(0xFFEEF0FF)
+                          ? const Color(0xFFF0F9FD)
                           : const Color(0xFFF9FAFC),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFF5B5CE6)
+                        ? const Color(0xFF3592FD)
                         : isToday
-                            ? const Color(0xFF7C3AED)
+                            ? const Color(0xFF3592FD)
                             : hasRun
-                                ? const Color(0xFFD6DAFF)
+                                ? const Color(0xFFCFE7FB)
                                 : const Color(0xFFF1F3F9),
                     width: isToday && !isSelected ? 1.5 : 1.0,
                   ),
@@ -1534,7 +1534,7 @@ class _MonthlyRunCalendar extends StatelessWidget {
                         color: isSelected
                             ? Colors.white
                             : hasRun
-                                ? const Color(0xFF181A2A)
+                                ? const Color(0xFF14161F)
                                 : const Color(0xFF6B7280),
                       ),
                     ),
@@ -1561,7 +1561,7 @@ class _MonthlyRunCalendar extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: isSelected
                                     ? Colors.white
-                                    : const Color(0xFF5B5CE6),
+                                    : const Color(0xFF3592FD),
                               ),
                             ),
                           ),
@@ -1748,7 +1748,7 @@ class _MonthlyChartPainter extends CustomPainter {
     if (selectedDay != null && selectedDay! >= 1 && selectedDay! <= daysInMonth) {
       final centerX = (selectedDay! - 0.5) * slotWidth;
       final selectedTrackPaint = Paint()
-        ..color = const Color(0xFFEEF0FF)
+        ..color = const Color(0xFFF0F9FD)
         ..style = PaintingStyle.fill;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -1766,7 +1766,7 @@ class _MonthlyChartPainter extends CustomPainter {
 
     // 플랫한 단색 막대 (선택된 날짜는 민트 강조)
     final barPaint = Paint()
-      ..color = const Color(0xFF5B5CE6)
+      ..color = const Color(0xFF3592FD)
       ..style = PaintingStyle.fill;
     final selectedBarPaint = Paint()
       ..color = const Color(0xFF10B981)
@@ -1794,7 +1794,7 @@ class _MonthlyChartPainter extends CustomPainter {
       final clampedAvg = averageKm.clamp(0.0, maxY);
       final avgY = size.height - (clampedAvg / maxY) * size.height;
       final dashPaint = Paint()
-        ..color = const Color(0xFF5B5CE6).withOpacity(0.55)
+        ..color = const Color(0xFF3592FD).withOpacity(0.55)
         ..strokeWidth = 1.2;
 
       const dashWidth = 4.0;
@@ -1838,7 +1838,7 @@ class _RunDetailSheet extends StatefulWidget {
 }
 
 class _RunDetailSheetState extends State<_RunDetailSheet> {
-  static const Color _tealPrimary = Color(0xFF5B5CE6);
+  static const Color _tealPrimary = Color(0xFF3592FD);
 
   late List<RunSplit> _splits;
   bool _isMeasuredSplits = false;
@@ -2030,8 +2030,8 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
 }
 
 class _RunSplitBarChart extends StatelessWidget {
-  static const Color _tealPrimary = Color(0xFF5B5CE6);
-  static const Color _blueAccent = Color(0xFF7C3AED);
+  static const Color _tealPrimary = Color(0xFF3592FD);
+  static const Color _blueAccent = Color(0xFF3592FD);
   static const Color _mintAccent = Color(0xFF10B981);
 
   final List<RunSplit> splits;
@@ -2175,7 +2175,7 @@ class _RunSplitBarChart extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEEF0FF),
+                    color: const Color(0xFFF0F9FD),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

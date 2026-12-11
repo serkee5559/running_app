@@ -112,14 +112,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFECEEF6)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              border: Border.all(color: const Color(0xFFEBEEF3)),
             ),
             child: Column(
               children: [
@@ -163,7 +156,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFFF6F7FB),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFECEEF6)),
+                        border: Border.all(color: const Color(0xFFEBEEF3)),
                       ),
                       child: const Text(
                         '총 0.00 km',
@@ -252,14 +245,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: const Color(0xFFECEEF6)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                border: Border.all(color: const Color(0xFFEBEEF3)),
               ),
               child: const Center(
                 child: Text(
@@ -288,7 +274,7 @@ class _IntervalRunFullPopup extends StatefulWidget {
 }
 
 class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
-  static const Color _indigo = Color(0xFF5B5CE6);
+  static const Color _indigo = Color(0xFF3592FD);
   static const Color _mint = Color(0xFF10B981);
   static const Color _red = Color(0xFFEF4444);
   static const Color _amber = Color(0xFFF59E0B);
@@ -620,14 +606,7 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFECEEF6)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    border: Border.all(color: const Color(0xFFEBEEF3)),
                   ),
                   child: Column(
                     children: [
@@ -674,7 +653,7 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               color: const Color(0xFFF6F7FB),
                               borderRadius: BorderRadius.circular(20),
                               border:
-                                  Border.all(color: const Color(0xFFECEEF6)),
+                                  Border.all(color: const Color(0xFFEBEEF3)),
                             ),
                             child: Text(
                               _lastAccuracyMeters != null
@@ -759,7 +738,7 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               label: '랩',
                               size: 136,
                               fontSize: 24,
-                              backgroundColor: const Color(0xFFEEF0FF),
+                              backgroundColor: const Color(0xFFF0F9FD),
                               foregroundColor: _indigo,
                               borderColor: _indigo.withOpacity(0.35),
                               onTap: () =>
@@ -823,14 +802,7 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFECEEF6)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      border: Border.all(color: const Color(0xFFEBEEF3)),
                     ),
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(
@@ -977,7 +949,7 @@ class _IntervalRecordRow extends StatelessWidget {
     } else if (isRest) {
       textColor = const Color(0xFFD97706);
     } else {
-      textColor = const Color(0xFF181A2A);
+      textColor = const Color(0xFF14161F);
     }
 
     return Padding(
@@ -993,7 +965,7 @@ class _IntervalRecordRow extends StatelessWidget {
                       ? const Color(0xFFFEE2E2)
                       : isRest
                           ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFEEF0FF),
+                          : const Color(0xFFF0F9FD),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -1007,7 +979,7 @@ class _IntervalRecordRow extends StatelessWidget {
                         ? const Color(0xFFEF4444)
                         : isRest
                             ? const Color(0xFFD97706)
-                            : const Color(0xFF5B5CE6),
+                            : const Color(0xFF3592FD),
               ),
             ),
           ),
@@ -1028,7 +1000,7 @@ class _IntervalRecordRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isRest
                     ? const Color(0xFFF59E0B)
-                    : const Color(0xFF5B5CE6),
+                    : const Color(0xFF3592FD),
                 shape: BoxShape.circle,
               ),
             ),

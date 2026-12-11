@@ -17,10 +17,10 @@ class RacesScreen extends StatefulWidget {
 }
 
 class _RacesScreenState extends State<RacesScreen> {
-  static const Color _purpleDark = Color(0xFF5B5CE6);
-  static const Color _purpleLight = Color(0xFF7C3AED);
-  static const Color _badgeBg = Color(0xFFEEF0FF);
-  static const Color _titlePurple = Color(0xFF181A2A);
+  static const Color _purpleDark = Color(0xFF3592FD);
+  static const Color _purpleLight = Color(0xFF3592FD);
+  static const Color _badgeBg = Color(0xFFF0F9FD);
+  static const Color _titlePurple = Color(0xFF14161F);
   static const String _favPrefKey = 'favorite_races_v1';
   static const String _ratingPrefKey = 'user_race_ratings_v1';
 
@@ -488,9 +488,9 @@ class _RacesScreenState extends State<RacesScreen> {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF0F7),
+              color: const Color(0xFFF6F8FA),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFECEEF6)),
+              border: Border.all(color: const Color(0xFFEBEEF3)),
             ),
             child: Row(
               children: [
@@ -511,13 +511,6 @@ class _RacesScreenState extends State<RacesScreen> {
                 end: Alignment.centerRight,
               ),
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: _purpleDark.withOpacity(0.25),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
             child: Row(
               children: [
@@ -703,7 +696,7 @@ class _RacesScreenState extends State<RacesScreen> {
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF5B5CE6),
+                                            color: Color(0xFF3592FD),
                                           ),
                                         ),
                                         const SizedBox(height: 2),

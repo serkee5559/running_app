@@ -119,7 +119,7 @@ class StyledDropdown<T> extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF181A2A),
+                      color: Color(0xFF14161F),
                     ),
                   ),
                 ),
@@ -135,7 +135,7 @@ class StyledDropdown<T> extends StatelessWidget {
                       final isSelected = item.value == value;
                       return Material(
                         color: isSelected
-                            ? const Color(0xFFEEF0FF)
+                            ? const Color(0xFFF0F9FD)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
@@ -161,8 +161,8 @@ class StyledDropdown<T> extends StatelessWidget {
                                           ? FontWeight.w800
                                           : FontWeight.w600,
                                       color: isSelected
-                                          ? const Color(0xFF5B5CE6)
-                                          : const Color(0xFF181A2A),
+                                          ? const Color(0xFF3592FD)
+                                          : const Color(0xFF14161F),
                                     ),
                                     child: Center(
                                       child: _unwrapAlign(item.child),
@@ -174,7 +174,7 @@ class StyledDropdown<T> extends StatelessWidget {
                                   child: isSelected
                                       ? const Icon(
                                           Icons.check_rounded,
-                                          color: Color(0xFF5B5CE6),
+                                          color: Color(0xFF3592FD),
                                           size: 20,
                                         )
                                       : null,
@@ -287,14 +287,7 @@ class ResultCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFECEEF6)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFFEBEEF3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +297,7 @@ class ResultCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF181A2A),
+              color: Color(0xFF14161F),
             ),
           ),
           const SizedBox(height: 16),

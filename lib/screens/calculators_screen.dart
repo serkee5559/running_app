@@ -52,13 +52,6 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.borderLight),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.navy.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
             child: Row(
               children: List.generate(_subMenus.length, (i) {

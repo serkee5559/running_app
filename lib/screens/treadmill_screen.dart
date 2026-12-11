@@ -137,13 +137,6 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
             decoration: BoxDecoration(
               color: _panelBg,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.18),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
             child: Column(
               children: [
@@ -160,7 +153,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _editingInt
-                                ? const Color(0xFF5B5CE6)
+                                ? const Color(0xFF3592FD)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -204,7 +197,7 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: !_editingInt
-                                ? const Color(0xFF5B5CE6)
+                                ? const Color(0xFF3592FD)
                                 : Colors.transparent,
                             width: 2,
                           ),
