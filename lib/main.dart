@@ -183,7 +183,7 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ),
-          Flexible(
+          Expanded(
             child: Text(
               current.title,
               overflow: TextOverflow.ellipsis,
@@ -194,7 +194,6 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ),
-          const Spacer(),
           IconButton(
             icon: const Icon(Icons.settings_outlined, size: 24),
             onPressed: _openSettings,
@@ -261,6 +260,7 @@ class _MainShellState extends State<MainShell> {
           AnimatedContainer(
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
+            width: double.infinity,
             height: _isChromeCompact ? topPadding : topPadding + kToolbarHeight,
             color: AppColors.background,
             child: ClipRect(
