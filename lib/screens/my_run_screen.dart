@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
@@ -78,6 +79,9 @@ class _MyRunScreenState extends State<MyRunScreen> {
   List<RunRecord> _records = [];
   late final PageController _monthPageController;
   int _dragStartMonthPage = 0;
+  double _dragAccumulatedDx = 0.0;
+  double _trackpadAccumulatedDx = 0.0;
+  DateTime _trackpadSwipeUnlockAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   bool _isCalendarMode = false;
   int? _selectedDay;
@@ -696,43 +700,123 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   height: pageViewHeight,
-                  child: NotificationListener<ScrollStartNotification>(
-                    onNotification: (notification) {
-                      if (notification.metrics.axis == Axis.horizontal &&
-                          notification.dragDetails != null &&
-                          _monthPageController.hasClients) {
-                        _dragStartMonthPage =
-                            _monthPageController.page?.round() ??
-                                _pageForMonth(_selectedMonth);
+                  child: Listener(
+                    onPointerSignal: (event) {
+                      if (event is PointerScrollEvent &&
+                          event.scrollDelta.dx.abs() >
+                              event.scrollDelta.dy.abs()) {
+                        final now = DateTime.now();
+                        if (now.isBefore(_trackpadSwipeUnlockAt)) {
+                          // 같은 관성 스와이프 버스트 동안은 추가 이동 차단
+                          _trackpadSwipeUnlockAt =
+                              now.add(const Duration(milliseconds: 260));
+                          return;
+                        }
+                        _trackpadAccumulatedDx += event.scrollDelta.dx;
+                        if (_trackpadAccumulatedDx.abs() < 16.0) return;
+
+                        final currentPage = _pageForMonth(_selectedMonth);
+                        final deltaPage =
+                            _trackpadAccumulatedDx < 0 ? 1 : -1;
+                        final targetPage = (currentPage + deltaPage)
+                            .clamp(0, _totalMonthPages() - 1);
+                        _trackpadAccumulatedDx = 0.0;
+                        _trackpadSwipeUnlockAt =
+                            now.add(const Duration(milliseconds: 420));
+
+                        if (targetPage != currentPage &&
+                            _monthPageController.hasClients) {
+                          _monthPageController.animateToPage(
+                            targetPage,
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOutCubic,
+                          );
+                        }
                       }
-                      return false;
                     },
-                    child: PageView.builder(
-                      controller: _monthPageController,
-                      reverse: true,
-                      physics: _SingleMonthPagePhysics(
-                        getAnchorPage: () => _dragStartMonthPage,
-                      ),
-                      clipBehavior: Clip.none,
-                      itemCount: _totalMonthPages(),
-                      onPageChanged: (pageIndex) {
-                        final nextMonth = _monthForPage(pageIndex);
-                        setState(() {
-                          _selectedMonth = nextMonth;
-                          _selectedDay = null;
-                        });
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: (_) {
+                        _dragStartMonthPage = _monthPageController.hasClients
+                            ? (_monthPageController.page?.round() ??
+                                _pageForMonth(_selectedMonth))
+                            : _pageForMonth(_selectedMonth);
+                        _dragAccumulatedDx = 0.0;
                       },
-                      itemBuilder: (_, pageIndex) {
-                        final pageMonth = _monthForPage(pageIndex);
-                        return Align(
-                          alignment: Alignment.topCenter,
-                          child: _buildMonthlySummaryCard(
-                            pageMonth,
-                            months,
-                            activeMonth,
-                          ),
+                      onHorizontalDragUpdate: (details) {
+                        if (!_monthPageController.hasClients) return;
+                        final w = constraints.maxWidth;
+                        if (w <= 0) return;
+                        _dragAccumulatedDx += details.delta.dx;
+                        final maxPage = _totalMonthPages() - 1;
+                        final minPx = math.max(
+                          0.0,
+                          (_dragStartMonthPage - 1) * w,
+                        );
+                        final maxPx = math.min(
+                          maxPage * w,
+                          (_dragStartMonthPage + 1) * w,
+                        );
+                        final targetPx =
+                            (_dragStartMonthPage * w + _dragAccumulatedDx)
+                                .clamp(minPx, maxPx);
+                        _monthPageController.jumpTo(targetPx);
+                      },
+                      onHorizontalDragEnd: (details) {
+                        if (!_monthPageController.hasClients) return;
+                        final w = constraints.maxWidth;
+                        final vx = details.primaryVelocity ?? 0.0;
+                        final maxPage = _totalMonthPages() - 1;
+                        int targetPage = _dragStartMonthPage;
+                        if (vx > 220 || _dragAccumulatedDx > w * 0.25) {
+                          targetPage = _dragStartMonthPage + 1;
+                        } else if (vx < -220 ||
+                            _dragAccumulatedDx < -w * 0.25) {
+                          targetPage = _dragStartMonthPage - 1;
+                        }
+                        targetPage = targetPage.clamp(0, maxPage);
+                        _monthPageController.animateToPage(
+                          targetPage,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
                         );
                       },
+                      onHorizontalDragCancel: () {
+                        if (!_monthPageController.hasClients) return;
+                        _monthPageController.animateToPage(
+                          _dragStartMonthPage.clamp(
+                            0,
+                            _totalMonthPages() - 1,
+                          ),
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      child: PageView.builder(
+                        controller: _monthPageController,
+                        reverse: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        clipBehavior: Clip.none,
+                        itemCount: _totalMonthPages(),
+                        onPageChanged: (pageIndex) {
+                          final nextMonth = _monthForPage(pageIndex);
+                          setState(() {
+                            _selectedMonth = nextMonth;
+                            _selectedDay = null;
+                          });
+                        },
+                        itemBuilder: (_, pageIndex) {
+                          final pageMonth = _monthForPage(pageIndex);
+                          return Align(
+                            alignment: Alignment.topCenter,
+                            child: _buildMonthlySummaryCard(
+                              pageMonth,
+                              months,
+                              activeMonth,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 );
@@ -2420,82 +2504,6 @@ class _RunSplitBarChart extends StatelessWidget {
           }),
         ],
       ),
-    );
-  }
-}
-
-class _SingleMonthPagePhysics extends PageScrollPhysics {
-  final int Function() getAnchorPage;
-
-  const _SingleMonthPagePhysics({
-    required this.getAnchorPage,
-    super.parent,
-  });
-
-  @override
-  _SingleMonthPagePhysics applyTo(ScrollPhysics? ancestor) {
-    return _SingleMonthPagePhysics(
-      getAnchorPage: getAnchorPage,
-      parent: buildParent(ancestor),
-    );
-  }
-
-  @override
-  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    final w = position.viewportDimension;
-    if (w <= 0) return super.applyPhysicsToUserOffset(position, offset);
-    final anchor = getAnchorPage();
-    final minPx = math.max(position.minScrollExtent, (anchor - 1) * w);
-    final maxPx = math.min(position.maxScrollExtent, (anchor + 1) * w);
-    final nextPx = position.pixels - offset;
-    if (nextPx < minPx) {
-      return position.pixels - minPx;
-    }
-    if (nextPx > maxPx) {
-      return position.pixels - maxPx;
-    }
-    return super.applyPhysicsToUserOffset(position, offset);
-  }
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    final w = position.viewportDimension;
-    if (w <= 0) return super.createBallisticSimulation(position, velocity);
-    final tol = toleranceFor(position);
-    final anchor = getAnchorPage();
-    final currentPage = position.pixels / w;
-    final minPage = (position.minScrollExtent / w).ceil();
-    final maxPage = (position.maxScrollExtent / w).floor();
-
-    int targetPage;
-    if (velocity.abs() >= tol.velocity) {
-      if (velocity > 0) {
-        targetPage = currentPage >= anchor ? anchor + 1 : anchor;
-      } else {
-        targetPage = currentPage <= anchor ? anchor - 1 : anchor;
-      }
-    } else {
-      targetPage = currentPage.round();
-    }
-
-    targetPage =
-        targetPage.clamp(anchor - 1, anchor + 1).clamp(minPage, maxPage);
-    final targetPixels = targetPage * w;
-
-    if ((targetPixels - position.pixels).abs() < tol.distance &&
-        velocity.abs() < tol.velocity) {
-      return null;
-    }
-
-    return ScrollSpringSimulation(
-      spring,
-      position.pixels,
-      targetPixels,
-      velocity.clamp(-1400.0, 1400.0),
-      tolerance: tol,
     );
   }
 }
