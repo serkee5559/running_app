@@ -5,11 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
 import '../services/health_sync_service.dart';
 import '../services/kakao_auth_service.dart';
+import '../widgets/forui_components.dart';
 import 'my_run_screen.dart';
 import 'policy_detail_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  static const String appVersion = '1.0.0';
+  static const String buildNumber = '1';
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -545,6 +549,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // 앱 정보 및 버전 섹션
+            FCardBox(
+              padding: const EdgeInsets.all(16),
+              borderRadius: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FSectionHeader(title: '앱 정보'),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: FColors.surfaceTint,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.info_outline_rounded,
+                          color: FColors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '달리GO 버전',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                                color: FColors.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '현재 설치된 앱 버전 (Build ${SettingsScreen.buildNumber})',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: FColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const FBadgePill(
+                        label: 'v${SettingsScreen.appVersion}+${SettingsScreen.buildNumber}',
+                        backgroundColor: FColors.surfaceTint,
+                        textColor: FColors.primary,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -585,11 +650,11 @@ class _SettingsProviderTile extends StatelessWidget {
         subtitle,
         style: const TextStyle(fontSize: 12, color: Color(0xFF777777)),
       ),
-      trailing: OutlinedButton(
+      trailing: TextButton(
         onPressed: onTap,
-        style: OutlinedButton.styleFrom(
+        style: TextButton.styleFrom(
           foregroundColor: connected ? Colors.white : color,
-          backgroundColor: connected ? color : Colors.transparent,
+          backgroundColor: connected ? color : color.withOpacity(0.12),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
