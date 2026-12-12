@@ -163,11 +163,13 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Center(
-                  child: _CircleControlButton(
+                SizedBox(
+                  width: double.infinity,
+                  child: _RoundedControlButton(
                     label: '시작',
-                    size: 104,
-                    fontSize: 19,
+                    height: 52,
+                    borderRadius: 14,
+                    fontSize: 16.5,
                     isLoading: _isStarting,
                     backgroundColor: FColors.primary,
                     foregroundColor: Colors.white,
@@ -649,57 +651,76 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                       const SizedBox(height: 18),
                       if (_isRunning)
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            _CircleControlButton(
-                              label: '중단',
-                              size: 64,
-                              fontSize: 13.5,
-                              backgroundColor: const Color(0xFFFEE2E2),
-                              foregroundColor: _red,
-                              onTap: _handlePause,
+                            Expanded(
+                              flex: 1,
+                              child: _RoundedControlButton(
+                                label: '중단',
+                                height: 54,
+                                borderRadius: 14,
+                                fontSize: 15,
+                                backgroundColor: const Color(0xFFFEE2E2),
+                                foregroundColor: _red,
+                                onTap: _handlePause,
+                              ),
                             ),
-                            _CircleControlButton(
-                              label: '휴식',
-                              size: 64,
-                              fontSize: 13.5,
-                              backgroundColor: FColors.surfaceTint,
-                              foregroundColor: _indigo,
-                              onTap: () =>
-                                  _recordAndSwitch(_IntervalKind.rest),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 1,
+                              child: _RoundedControlButton(
+                                label: '휴식',
+                                height: 54,
+                                borderRadius: 14,
+                                fontSize: 15,
+                                backgroundColor: FColors.surfaceTint,
+                                foregroundColor: _indigo,
+                                onTap: () =>
+                                    _recordAndSwitch(_IntervalKind.rest),
+                              ),
                             ),
-                            _CircleControlButton(
-                              label: '랩',
-                              size: 136,
-                              fontSize: 24,
-                              backgroundColor: _indigo,
-                              foregroundColor: Colors.white,
-                              onTap: () =>
-                                  _recordAndSwitch(_IntervalKind.lap),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: _RoundedControlButton(
+                                label: '랩',
+                                height: 54,
+                                borderRadius: 14,
+                                fontSize: 17,
+                                backgroundColor: _indigo,
+                                foregroundColor: Colors.white,
+                                onTap: () =>
+                                    _recordAndSwitch(_IntervalKind.lap),
+                              ),
                             ),
                           ],
                         )
                       else
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            _CircleControlButton(
-                              label: '재설정',
-                              size: 68,
-                              fontSize: 14,
-                              backgroundColor: FColors.surfaceSubtle,
-                              foregroundColor: FColors.textPrimary,
-                              onTap: _handleResetAndClose,
+                            Expanded(
+                              flex: 1,
+                              child: _RoundedControlButton(
+                                label: '재설정',
+                                height: 54,
+                                borderRadius: 14,
+                                fontSize: 15,
+                                backgroundColor: FColors.surfaceSubtle,
+                                foregroundColor: FColors.textPrimary,
+                                onTap: _handleResetAndClose,
+                              ),
                             ),
-                            _CircleControlButton(
-                              label: '시작',
-                              size: 104,
-                              fontSize: 19,
-                              backgroundColor: _indigo,
-                              foregroundColor: Colors.white,
-                              onTap: _handleResume,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: _RoundedControlButton(
+                                label: '시작',
+                                height: 54,
+                                borderRadius: 14,
+                                fontSize: 16.5,
+                                backgroundColor: _indigo,
+                                foregroundColor: Colors.white,
+                                onTap: _handleResume,
+                              ),
                             ),
                           ],
                         ),
@@ -782,18 +803,20 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
   }
 }
 
-class _CircleControlButton extends StatelessWidget {
+class _RoundedControlButton extends StatelessWidget {
   final String label;
-  final double size;
+  final double height;
+  final double borderRadius;
   final double fontSize;
   final bool isLoading;
   final Color backgroundColor;
   final Color foregroundColor;
   final VoidCallback? onTap;
 
-  const _CircleControlButton({
+  const _RoundedControlButton({
     required this.label,
-    required this.size,
+    this.height = 54,
+    this.borderRadius = 14,
     required this.fontSize,
     this.isLoading = false,
     required this.backgroundColor,
@@ -803,33 +826,33 @@ class _CircleControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          shape: BoxShape.circle,
+    return Material(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: Container(
+          height: height,
+          alignment: Alignment.center,
+          child: isLoading
+              ? SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: foregroundColor,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w800,
+                    color: foregroundColor,
+                  ),
+                ),
         ),
-        alignment: Alignment.center,
-        child: isLoading
-            ? SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: foregroundColor,
-                ),
-              )
-            : Text(
-                label,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w800,
-                  color: foregroundColor,
-                ),
-              ),
       ),
     );
   }
