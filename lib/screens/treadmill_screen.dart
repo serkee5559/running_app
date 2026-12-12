@@ -59,21 +59,10 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
         return SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDADFE5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
                 Text(
                   isInteger ? '시속 정수 선택 (km/h)' : '소수점 자리 선택 (.0 ~ .9)',
                   style: const TextStyle(

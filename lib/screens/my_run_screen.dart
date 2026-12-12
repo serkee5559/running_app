@@ -1174,22 +1174,11 @@ class _MyRunScreenState extends State<MyRunScreen> {
                       return SafeArea(
                         top: false,
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Center(
-                                child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  margin: const EdgeInsets.only(bottom: 14),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDADFE5),
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
                               const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 6),
                                 child: Text(
@@ -1986,21 +1975,10 @@ class _RunDetailSheetState extends State<_RunDetailSheet> {
       builder: (ctx, scrollCtrl) {
         return SingleChildScrollView(
           controller: scrollCtrl,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDADFE5),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
