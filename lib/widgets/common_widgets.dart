@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'forui_components.dart';
 
 class LabeledDivider extends StatelessWidget {
   final String label;
@@ -7,7 +8,7 @@ class LabeledDivider extends StatelessWidget {
   const LabeledDivider({
     super.key,
     required this.label,
-    this.color = Colors.white,
+    this.color = FColors.textSecondary,
   });
 
   @override
@@ -17,7 +18,7 @@ class LabeledDivider extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: color.withOpacity(0.35),
+            color: FColors.divider,
           ),
         ),
         Padding(
@@ -26,15 +27,16 @@ class LabeledDivider extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
             ),
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: color.withOpacity(0.35),
+            color: FColors.divider,
           ),
         ),
       ],
@@ -59,7 +61,7 @@ class StyledDropdown<T> extends StatelessWidget {
     this.label,
     this.hint,
     this.fillColor,
-    this.textColor = Colors.white,
+    this.textColor = FColors.textPrimary,
   });
 
   Widget _unwrapAlign(Widget w) {
@@ -80,11 +82,10 @@ class StyledDropdown<T> extends StatelessWidget {
 
   Future<void> _openBottomSheet(BuildContext context) async {
     if (items.isEmpty) return;
-    final selectedItem = _findSelectedItem();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: FColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -117,7 +118,7 @@ class StyledDropdown<T> extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF14161F),
+                      color: FColors.textPrimary,
                     ),
                   ),
                 ),
@@ -133,7 +134,7 @@ class StyledDropdown<T> extends StatelessWidget {
                       final isSelected = item.value == value;
                       return Material(
                         color: isSelected
-                            ? const Color(0xFFF0F9FD)
+                            ? FColors.surfaceTint
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
@@ -159,8 +160,8 @@ class StyledDropdown<T> extends StatelessWidget {
                                           ? FontWeight.w800
                                           : FontWeight.w600,
                                       color: isSelected
-                                          ? const Color(0xFF3592FD)
-                                          : const Color(0xFF14161F),
+                                          ? FColors.primary
+                                          : FColors.textPrimary,
                                     ),
                                     child: Center(
                                       child: _unwrapAlign(item.child),
@@ -172,7 +173,7 @@ class StyledDropdown<T> extends StatelessWidget {
                                   child: isSelected
                                       ? const Icon(
                                           Icons.check_rounded,
-                                          color: Color(0xFF3592FD),
+                                          color: FColors.primary,
                                           size: 20,
                                         )
                                       : null,
@@ -198,20 +199,17 @@ class StyledDropdown<T> extends StatelessWidget {
     final selectedItem = _findSelectedItem();
 
     return Material(
-      color: Colors.transparent,
+      color: fillColor ?? FColors.surfaceSubtle,
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _openBottomSheet(context),
         child: Container(
           height: 46,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: fillColor ?? Colors.white.withOpacity(0.14),
-            borderRadius: BorderRadius.circular(12),
-          ),
           child: Row(
             children: [
-              const SizedBox(width: 20),
+              const SizedBox(width: 16),
               Expanded(
                 child: selectedItem != null
                     ? DefaultTextStyle.merge(
@@ -220,8 +218,8 @@ class StyledDropdown<T> extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: textColor,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
                         ),
                         child: Center(
                           child: _unwrapAlign(selectedItem.child),
@@ -233,17 +231,17 @@ class StyledDropdown<T> extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: textColor.withOpacity(0.65),
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
+                          style: const TextStyle(
+                            color: FColors.textMuted,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
               ),
               Icon(
                 Icons.expand_more_rounded,
-                color: textColor,
+                color: FColors.textSecondary,
                 size: 20,
               ),
             ],
@@ -278,67 +276,71 @@ class ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return FCardBox(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      borderRadius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF14161F),
+          FSectionHeader(
+            title: title,
+            trailing: const FBadgePill(
+              label: '계산 결과',
+              backgroundColor: FColors.surfaceTint,
+              textColor: FColors.primary,
             ),
           ),
-          const SizedBox(height: 16),
-          ...rows.map(
-            (row) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+          const SizedBox(height: 12),
+          for (int i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: FColors.divider,
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   SizedBox(
-                    width: 68,
+                    width: 72,
                     child: Text(
-                      row.label,
+                      rows[i].label,
                       style: const TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF666666),
-                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        color: FColors.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const Spacer(),
                   Text(
-                    row.value,
+                    rows[i].value,
                     style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF111111),
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: FColors.textPrimary,
+                      letterSpacing: -0.3,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (row.unit != null) ...[
+                  if (rows[i].unit != null) ...[
                     const SizedBox(width: 4),
                     Text(
-                      row.unit!,
+                      rows[i].unit!,
                       style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF666666),
-                        fontWeight: FontWeight.w500,
+                        fontSize: 12.5,
+                        color: FColors.textSecondary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -348,33 +350,36 @@ class ResultCard extends StatelessWidget {
 class CalcSubmitButton extends StatelessWidget {
   final VoidCallback onPressed;
   final Color backgroundColor;
+  final String label;
 
   const CalcSubmitButton({
     super.key,
     required this.onPressed,
-    required this.backgroundColor,
+    this.backgroundColor = FColors.primary,
+    this.label = '계산',
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: 52,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: backgroundColor,
           foregroundColor: Colors.white,
           elevation: 0,
+          shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: const Text(
-          '계산',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),

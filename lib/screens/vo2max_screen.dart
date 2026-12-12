@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/forui_components.dart';
 
 class Vo2MaxScreen extends StatefulWidget {
   const Vo2MaxScreen({super.key});
@@ -11,10 +12,6 @@ class Vo2MaxScreen extends StatefulWidget {
 }
 
 class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
-  static const Color _vividRed = Color(0xFF2352C4);
-  static const Color _darkRed = Color(0xFF11296B);
-  static const Color _footerRed = Color(0xFF3F70E0);
-
   int _selectedDistanceIdx = 2; // Default 10km
   int _hours = 0;
   int _minutes = 0;
@@ -57,166 +54,172 @@ class _Vo2MaxScreenState extends State<Vo2MaxScreen> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: _vividRed,
-              borderRadius: BorderRadius.circular(18),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.all(18),
+            borderRadius: 20,
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-                  child: Column(
-                    children: [
-                      const LabeledDivider(label: '본인 기록 입력'),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: List.generate(_labels.length, (i) {
-                          final selected = i == _selectedDistanceIdx;
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                right: i < _labels.length - 1 ? 6 : 0,
-                              ),
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() => _selectedDistanceIdx = i);
-                                },
-                                child: Container(
-                                  height: 36,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    _labels[i],
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color:
-                                          selected ? _vividRed : Colors.white,
-                                    ),
-                                  ),
-                                ),
+                const LabeledDivider(label: '본인 기록 입력'),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: FColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: List.generate(_labels.length, (i) {
+                      final selected = i == _selectedDistanceIdx;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() => _selectedDistanceIdx = i);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? FColors.primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Text(
+                              _labels[i],
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : FColors.textSecondary,
                               ),
                             ),
-                          );
-                        }),
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '시',
-                              value: _hours,
-                              items: List.generate(
-                                10,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _hours = v);
-                              },
-                            ),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 6),
-                            child:
-                                Text('시', style: TextStyle(color: Colors.white)),
-                          ),
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '분',
-                              value: _minutes,
-                              items: List.generate(
-                                60,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _minutes = v);
-                              },
-                            ),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 6),
-                            child:
-                                Text('분', style: TextStyle(color: Colors.white)),
-                          ),
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '초',
-                              value: _seconds,
-                              items: List.generate(
-                                60,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _seconds = v);
-                              },
-                            ),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.only(left: 6),
-                            child:
-                                Text('초', style: TextStyle(color: Colors.white)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          '※ 자료 출처 - Jack Daniels의 러닝 공식',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.85),
-                            fontSize: 11.5,
                           ),
                         ),
-                      ),
-                    ],
+                      );
+                    }),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  decoration: const BoxDecoration(
-                    color: _footerRed,
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(18),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '시',
+                        value: _hours,
+                        items: List.generate(
+                          10,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _hours = v);
+                        },
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '시',
+                        style: TextStyle(
+                          color: FColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '분',
+                        value: _minutes,
+                        items: List.generate(
+                          60,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _minutes = v);
+                        },
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '분',
+                        style: TextStyle(
+                          color: FColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '초',
+                        value: _seconds,
+                        items: List.generate(
+                          60,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _seconds = v);
+                        },
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Text(
+                        '초',
+                        style: TextStyle(
+                          color: FColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '※ 자료 출처 - Jack Daniels의 러닝 공식',
+                    style: TextStyle(
+                      color: FColors.textMuted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  child: CalcSubmitButton(
-                    onPressed: _calculate,
-                    backgroundColor: _darkRed,
-                  ),
+                ),
+                const SizedBox(height: 14),
+                CalcSubmitButton(
+                  onPressed: _calculate,
+                  backgroundColor: FColors.primary,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (_result != null)
             ResultCard(
               title: '예상 기록',

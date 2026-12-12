@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/forui_components.dart';
 
 class _PacePreset {
   final String title;
@@ -53,9 +54,6 @@ class PaceCalculatorScreen extends StatefulWidget {
 }
 
 class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
-  static const Color _primaryBlue = Color(0xFF3592FD);
-  static const Color _darkBlue = Color(0xFF1F477B);
-  static const Color _lightTab = Color(0xFFDCE7FB);
   static const String _historyPrefKey = 'pace_calc_history_v1';
 
   int _selectedTabIndex = 1; // Default 10km
@@ -219,20 +217,20 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
     final presets = _presetsByTab[_selectedTabIndex];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: _primaryBlue,
-              borderRadius: BorderRadius.circular(18),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.all(18),
+            borderRadius: 20,
             child: Column(
               children: [
-                // Top Tabs
-                ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(18)),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: FColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Row(
                     children: List.generate(_tabs.length, (i) {
                       final isSelected = i == _selectedTabIndex;
@@ -244,27 +242,27 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                               _result = null;
                             });
                           },
-                          child: Container(
-                            height: 48,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            height: 36,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: isSelected ? _primaryBlue : _lightTab,
-                              border: i < _tabs.length - 1
-                                  ? Border(
-                                      right: BorderSide(
-                                        color:
-                                            Colors.white.withOpacity(0.5),
-                                        width: 1,
-                                      ),
-                                    )
-                                  : null,
+                              color: isSelected
+                                  ? FColors.primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(9),
                             ),
                             child: Text(
                               _tabs[i],
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: isSelected ? Colors.white : _primaryBlue,
+                                fontSize: 13.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : FColors.textSecondary,
                               ),
                             ),
                           ),
@@ -273,288 +271,233 @@ class _PaceCalculatorScreenState extends State<PaceCalculatorScreen> {
                     }),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                  child: Column(
-                    children: [
-                      if (presets != null) ...[
-                        const LabeledDivider(label: '자동계산'),
-                        const SizedBox(height: 12),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: presets.length,
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            childAspectRatio: 1.55,
-                          ),
-                          itemBuilder: (context, index) {
-                            final p = presets[index];
-                            return Material(
-                              color: Colors.white.withOpacity(0.22),
-                              borderRadius: BorderRadius.circular(10),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () => _applyPresetSeconds(p.seconds),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      p.title,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      p.subtitle,
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withOpacity(0.9),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
+                const SizedBox(height: 18),
+                if (presets != null) ...[
+                  const LabeledDivider(label: '자동계산'),
+                  const SizedBox(height: 12),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: presets.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 1.55,
+                    ),
+                    itemBuilder: (context, index) {
+                      final p = presets[index];
+                      return Material(
+                        color: FColors.surfaceTint,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _applyPresetSeconds(p.seconds),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                p.title,
+                                style: const TextStyle(
+                                  color: FColors.primary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                            );
-                          },
+                              const SizedBox(height: 2),
+                              Text(
+                                p.subtitle,
+                                style: const TextStyle(
+                                  color: FColors.textSecondary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 18),
-                      ] else ...[
-                        const LabeledDivider(label: '직접 거리 입력'),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: StyledDropdown<double>(
-                                label: '거리 (km)',
-                                value: _customKm,
-                                items: [
-                                  3.0,
-                                  5.0,
-                                  7.0,
-                                  10.0,
-                                  12.0,
-                                  15.0,
-                                  20.0,
-                                  30.0,
-                                  32.195,
-                                  50.0,
-                                ]
-                                    .map((km) => DropdownMenuItem<double>(
-                                          value: km,
-                                          child: Text(
-                                            '${km % 1 == 0 ? km.toInt() : km} km',
-                                            textAlign: TextAlign.right,
-                                          ),
-                                        ))
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    setState(() => _customKm = val);
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                      ],
-                      const LabeledDivider(label: '수동계산'),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '시간',
-                              value: _hours,
-                              items: List.generate(
-                                10,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i시간'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _hours = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '분',
-                              value: _minutes,
-                              items: List.generate(
-                                60,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i분'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _minutes = v);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: StyledDropdown<int>(
-                              label: '초',
-                              value: _seconds,
-                              items: List.generate(
-                                60,
-                                (i) => DropdownMenuItem(
-                                  value: i,
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Text('$i초'),
-                                  ),
-                                ),
-                              ),
-                              onChanged: (v) {
-                                if (v != null) setState(() => _seconds = v);
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      );
+                    },
                   ),
+                  const SizedBox(height: 18),
+                ] else ...[
+                  const LabeledDivider(label: '직접 거리 입력'),
+                  const SizedBox(height: 12),
+                  StyledDropdown<double>(
+                    label: '거리 (km)',
+                    value: _customKm,
+                    items: [
+                      3.0,
+                      5.0,
+                      7.0,
+                      10.0,
+                      12.0,
+                      15.0,
+                      20.0,
+                      30.0,
+                      32.195,
+                      50.0,
+                    ]
+                        .map((km) => DropdownMenuItem<double>(
+                              value: km,
+                              child: Text(
+                                '${km % 1 == 0 ? km.toInt() : km} km',
+                                textAlign: TextAlign.right,
+                              ),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _customKm = val);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                ],
+                const LabeledDivider(label: '수동계산'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '시간',
+                        value: _hours,
+                        items: List.generate(
+                          10,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i시간'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _hours = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '분',
+                        value: _minutes,
+                        items: List.generate(
+                          60,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i분'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _minutes = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: StyledDropdown<int>(
+                        label: '초',
+                        value: _seconds,
+                        items: List.generate(
+                          60,
+                          (i) => DropdownMenuItem(
+                            value: i,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text('$i초'),
+                            ),
+                          ),
+                        ),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _seconds = v);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-                // Bottom bar with history chips + 계산 button
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.08),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(18),
+                const SizedBox(height: 16),
+                if (_history.isNotEmpty) ...[
+                  SizedBox(
+                    height: 36,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _history.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final item = _history[index];
+                        return Material(
+                          color: FColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(999),
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                if (item.tag == '5km') {
+                                  _selectedTabIndex = 0;
+                                } else if (item.tag == '10km') {
+                                  _selectedTabIndex = 1;
+                                } else if (item.tag == '하프') {
+                                  _selectedTabIndex = 2;
+                                } else if (item.tag == '풀코스') {
+                                  _selectedTabIndex = 3;
+                                } else {
+                                  _selectedTabIndex = 4;
+                                  _customKm = item.distanceKm;
+                                }
+                                _hours = item.totalSeconds ~/ 3600;
+                                _minutes = (item.totalSeconds % 3600) ~/ 60;
+                                _seconds = item.totalSeconds % 60;
+                              });
+                              _calculate(saveToHistory: false);
+                            },
+                            borderRadius: BorderRadius.circular(999),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    item.tag,
+                                    style: const TextStyle(
+                                      color: FColors.primary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    item.label,
+                                    style: const TextStyle(
+                                      color: FColors.textPrimary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 36,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: _history.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 6),
-                            itemBuilder: (context, index) {
-                              final item = _history[index];
-                              return InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    if (item.tag == '5km') {
-                                      _selectedTabIndex = 0;
-                                    } else if (item.tag == '10km') {
-                                      _selectedTabIndex = 1;
-                                    } else if (item.tag == '하프') {
-                                      _selectedTabIndex = 2;
-                                    } else if (item.tag == '풀코스') {
-                                      _selectedTabIndex = 3;
-                                    } else {
-                                      _selectedTabIndex = 4;
-                                      _customKm = item.distanceKm;
-                                    }
-                                    _hours = item.totalSeconds ~/ 3600;
-                                    _minutes =
-                                        (item.totalSeconds % 3600) ~/ 60;
-                                    _seconds = item.totalSeconds % 60;
-                                  });
-                                  _calculate(saveToHistory: false);
-                                },
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 6),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          item.tag,
-                                          style: const TextStyle(
-                                            color: _primaryBlue,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        item.label,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 88,
-                        height: 44,
-                        child: ElevatedButton(
-                          onPressed: () => _calculate(saveToHistory: true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _darkBlue,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text(
-                            '계산',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 12),
+                ],
+                CalcSubmitButton(
+                  onPressed: () => _calculate(saveToHistory: true),
+                  backgroundColor: FColors.primary,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (_result != null)
             ResultCard(
               title: '필요한 페이스',

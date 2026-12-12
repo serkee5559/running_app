@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/forui_components.dart';
 
 class TrackCalculatorScreen extends StatefulWidget {
   const TrackCalculatorScreen({super.key});
@@ -11,10 +12,6 @@ class TrackCalculatorScreen extends StatefulWidget {
 }
 
 class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
-  static const Color _brickRed = Color(0xFF3592FD);
-  static const Color _darkBrick = Color(0xFF1F477B);
-  static const Color _lightTab = Color(0xFFDCE7FB);
-
   int _tabIndex = 0; // 0: 1rap, 1: 거리/시간, 2: 페이스
 
   // Tab 0: 1rap (empty by default)
@@ -117,19 +114,20 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: _brickRed,
-              borderRadius: BorderRadius.circular(18),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.all(18),
+            borderRadius: 20,
             child: Column(
               children: [
-                ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(18)),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: FColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Row(
                     children: List.generate(_tabs.length, (i) {
                       final selected = i == _tabIndex;
@@ -141,25 +139,27 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                               _result = null;
                             });
                           },
-                          child: Container(
-                            height: 48,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            height: 36,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: selected ? _brickRed : _lightTab,
-                              border: i < _tabs.length - 1
-                                  ? Border(
-                                      right: BorderSide(
-                                        color: Colors.white.withOpacity(0.6),
-                                      ),
-                                    )
-                                  : null,
+                              color: selected
+                                  ? FColors.primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(9),
                             ),
                             child: Text(
                               _tabs[i],
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: selected ? Colors.white : _brickRed,
+                                fontSize: 13.5,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : FColors.textSecondary,
                               ),
                             ),
                           ),
@@ -168,27 +168,17 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                     }),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
-                  child: _buildTabBody(),
-                ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.08),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(18),
-                    ),
-                  ),
-                  child: CalcSubmitButton(
-                    onPressed: _calculate,
-                    backgroundColor: _darkBrick,
-                  ),
+                const SizedBox(height: 18),
+                _buildTabBody(),
+                const SizedBox(height: 18),
+                CalcSubmitButton(
+                  onPressed: _calculate,
+                  backgroundColor: FColors.primary,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (_result != null)
             ResultCard(
               title: '필요한 페이스',
@@ -209,9 +199,9 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               const Text(
                 '400m',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  color: FColors.textPrimary,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(width: 12),
@@ -241,23 +231,21 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               const Text(
                 '초',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
+                  color: FColors.textSecondary,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
           if (_lapSeconds != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(right: 26),
-              child: Text(
-                _formatMinSecKorean(_lapSeconds!),
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.85),
-                  fontSize: 13,
-                ),
+              child: FBadgePill(
+                label: _formatMinSecKorean(_lapSeconds!),
+                backgroundColor: FColors.surfaceTint,
+                textColor: FColors.primary,
               ),
             ),
           ],
@@ -293,7 +281,7 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                 child: Text(
                   '.',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: FColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -321,8 +309,8 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               const Text(
                 'km',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
+                  color: FColors.textSecondary,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -353,7 +341,13 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Text('시', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  '시',
+                  style: TextStyle(
+                    color: FColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               Expanded(
                 child: StyledDropdown<int>(
@@ -375,7 +369,13 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Text('분', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  '분',
+                  style: TextStyle(
+                    color: FColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               Expanded(
                 child: StyledDropdown<int>(
@@ -397,7 +397,13 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.only(left: 6),
-                child: Text('초', style: TextStyle(color: Colors.white)),
+                child: Text(
+                  '초',
+                  style: TextStyle(
+                    color: FColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -434,9 +440,9 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
                 child: Text(
                   ':',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: FColors.textPrimary,
                     fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -489,8 +495,8 @@ class _TrackCalculatorScreenState extends State<TrackCalculatorScreen> {
               const Text(
                 'Laps',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
+                  color: FColors.textSecondary,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),

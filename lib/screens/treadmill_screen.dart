@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/firebase_run_service.dart';
 import '../utils/running_math.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/forui_components.dart';
 
 class TreadmillScreen extends StatefulWidget {
   const TreadmillScreen({super.key});
@@ -11,9 +12,9 @@ class TreadmillScreen extends StatefulWidget {
 }
 
 class _TreadmillScreenState extends State<TreadmillScreen> {
-  static const Color _panelBg = Color(0xFF152238);
+  static const Color _panelBg = FColors.textPrimary;
   static const Color _ledYellow = Color(0xFFDDF834);
-  static const Color _ledOff = Color(0xFF282A2E);
+  static const Color _ledOff = Color(0xFF282C34);
 
   int _intPart = 0;
   int _decPart = 0;
@@ -47,73 +48,92 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
     setState(() => _editingInt = isInteger);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _panelBg,
+      backgroundColor: FColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) {
         final items = isInteger
             ? List.generate(23, (i) => i + 3) // 3..25 km/h
             : List.generate(10, (i) => i); // .0 .. .9
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isInteger ? '시속 정수 선택 (km/h)' : '소수점 자리 선택 (.0 ~ .9)',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: items.map((val) {
-                  final selected = _hasInput &&
-                      (isInteger ? val == _intPart : val == _decPart);
-                  return SizedBox(
-                    width: 58,
-                    height: 44,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _hasInput = true;
-                          if (isInteger) {
-                            _intPart = val;
-                          } else {
-                            if (_intPart == 0) _intPart = 10;
-                            _decPart = val;
-                          }
-                        });
-                        Navigator.pop(ctx);
-                        _logTreadmillUsage();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: selected ? _ledYellow : Colors.black54,
-                        foregroundColor: selected ? Colors.black : Colors.white,
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        isInteger ? '$val' : '.$val',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDADFE5),
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 12),
-            ],
+                  ),
+                ),
+                Text(
+                  isInteger ? '시속 정수 선택 (km/h)' : '소수점 자리 선택 (.0 ~ .9)',
+                  style: const TextStyle(
+                    color: FColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: items.map((val) {
+                    final selected = _hasInput &&
+                        (isInteger ? val == _intPart : val == _decPart);
+                    return SizedBox(
+                      width: 60,
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _hasInput = true;
+                            if (isInteger) {
+                              _intPart = val;
+                            } else {
+                              if (_intPart == 0) _intPart = 10;
+                              _decPart = val;
+                            }
+                          });
+                          Navigator.pop(ctx);
+                          _logTreadmillUsage();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: selected
+                              ? FColors.primary
+                              : FColors.surfaceSubtle,
+                          foregroundColor:
+                              selected ? Colors.white : FColors.textPrimary,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          isInteger ? '$val' : '.$val',
+                          style: const TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
       },
@@ -122,97 +142,115 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final res =
-        _hasInput && _speedKmh > 0 ? RunningMath.calculateTreadmill(_speedKmh) : null;
+    final res = _hasInput && _speedKmh > 0
+        ? RunningMath.calculateTreadmill(_speedKmh)
+        : null;
     final tens = _hasInput ? (_intPart ~/ 10) : 0;
     final ones = _hasInput ? (_intPart % 10) : null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 92),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-            decoration: BoxDecoration(
-              color: _panelBg,
-              borderRadius: BorderRadius.circular(18),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.all(18),
+            borderRadius: 20,
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // Integer part (2 digits)
-                    GestureDetector(
-                      onTap: () => _openNumberPicker(isInteger: true),
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: _editingInt
-                              ? Colors.white.withOpacity(0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            _SevenSegmentDigit(
-                              digit: tens == 0 ? null : tens,
-                              onColor: _ledYellow,
-                              offColor: _ledOff,
-                            ),
-                            const SizedBox(width: 6),
-                            _SevenSegmentDigit(
-                              digit: ones,
-                              onColor: _ledYellow,
-                              offColor: _ledOff,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Decimal dot
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 10),
-                      child: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: _hasInput ? _ledYellow : _ledOff,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    // Decimal part (1 digit)
-                    GestureDetector(
-                      onTap: () => _openNumberPicker(isInteger: false),
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: !_editingInt
-                              ? Colors.white.withOpacity(0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: _SevenSegmentDigit(
-                          digit: _hasInput ? _decPart : null,
-                          onColor: _ledYellow,
-                          offColor: _ledOff,
-                        ),
-                      ),
-                    ),
-                  ],
+                FSectionHeader(
+                  title: '트레드밀 속도',
+                  trailing: FBadgePill(
+                    label: _hasInput
+                        ? '${_speedKmh.toStringAsFixed(1)} km/h'
+                        : '속도 선택',
+                    backgroundColor: FColors.surfaceTint,
+                    textColor: FColors.primary,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 18,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _panelBg,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      GestureDetector(
+                        onTap: () => _openNumberPicker(isInteger: true),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: _editingInt
+                                ? Colors.white.withOpacity(0.12)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              _SevenSegmentDigit(
+                                digit: tens == 0 ? null : tens,
+                                onColor: _ledYellow,
+                                offColor: _ledOff,
+                              ),
+                              const SizedBox(width: 6),
+                              _SevenSegmentDigit(
+                                digit: ones,
+                                onColor: _ledYellow,
+                                offColor: _ledOff,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 10,
+                        ),
+                        child: Container(
+                          width: 11,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            color: _hasInput ? _ledYellow : _ledOff,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => _openNumberPicker(isInteger: false),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: !_editingInt
+                                ? Colors.white.withOpacity(0.12)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: _SevenSegmentDigit(
+                            digit: _hasInput ? _decPart : null,
+                            onColor: _ledYellow,
+                            offColor: _ledOff,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     IconButton.filledTonal(
                       onPressed: () => _adjustSpeed(-1),
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white12,
-                        foregroundColor: Colors.white,
+                        backgroundColor: FColors.surfaceSubtle,
+                        foregroundColor: FColors.textPrimary,
                       ),
                       icon: const Icon(Icons.remove),
                     ),
@@ -222,8 +260,8 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                         min: 3.0,
                         max: 25.0,
                         divisions: 220,
-                        activeColor: _ledYellow,
-                        inactiveColor: Colors.white24,
+                        activeColor: FColors.primary,
+                        inactiveColor: FColors.surfaceSubtle,
                         onChanged: (val) {
                           final tenths = (val * 10).round();
                           setState(() {
@@ -238,28 +276,29 @@ class _TreadmillScreenState extends State<TreadmillScreen> {
                     IconButton.filledTonal(
                       onPressed: () => _adjustSpeed(1),
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white12,
-                        foregroundColor: Colors.white,
+                        backgroundColor: FColors.surfaceSubtle,
+                        foregroundColor: FColors.textPrimary,
                       ),
                       icon: const Icon(Icons.add),
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '※ 숫자를 눌러 값을 변경해 보세요.',
+                    style: TextStyle(
+                      color: FColors.textMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          const Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '※ 숫자를 눌러 값을 변경해 보세요.',
-              style: TextStyle(
-                color: Color(0xFF777777),
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (res != null)
             ResultCard(
               title: '예상 기록',
@@ -315,8 +354,8 @@ class _SevenSegmentDigit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 82,
-      height: 132,
+      width: 78,
+      height: 124,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.black,
