@@ -1,7 +1,19 @@
 {
-  "updatedAt": "2026-12-11T18:38:04.169574+09:00",
-  "count": 293,
+  "updatedAt": "2026-12-12T19:02:28.483332+09:00",
+  "count": 319,
   "races": [
+    {
+      "id": "m1_c26f76c8",
+      "title": "2027 전마협 새해 동계 마라톤",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af?utm_source=marathongo&utm_medium=referral"
+    },
     {
       "id": "fv27_m_0110",
       "title": "전마협 새해 동계 마라톤",
@@ -15,6 +27,42 @@
       "url": ""
     },
     {
+      "id": "m1_b64b04e4",
+      "title": "제19회 제천의림지삼한초록길 알몸마라톤",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://jcaaf.com/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_b50ec223",
+      "title": "제21회 여수해양마라톤",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://ysmarathon.co.kr/info/summary?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_bec17d2d",
+      "title": "광주 무등산트레일",
+      "month": 1,
+      "dateText": "1월 17일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 17일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.mtrailrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "fv27_t_0117",
       "title": "명품 광주 무등산 트레일런",
       "month": 1,
@@ -25,6 +73,18 @@
       "reviewCount": 0,
       "description": "2027년 1월 17일 광주 무등산 일대에서 열리는 트레일러닝 예상 일정입니다. (피니셔빌리지 2027 일정)",
       "url": ""
+    },
+    {
+      "id": "m1_59091851",
+      "title": "2027 제11회 새해일출런",
+      "month": 1,
+      "dateText": "1월 1일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 1일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.xn--zl2bt5ndwfh3g20k.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "jan_1",
@@ -75,6 +135,30 @@
       "url": ""
     },
     {
+      "id": "m1_9ded7b5c",
+      "title": "2027 북극곰 마라톤",
+      "month": 1,
+      "dateText": "1월 23일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 23일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://polarbearrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_416d8d58",
+      "title": "스노우 트레일 런 태백 2027",
+      "month": 1,
+      "dateText": "1월 24일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 24일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://snowtrail.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "fv27_m_0124",
       "title": "전마협 제주 10km 마라톤",
       "month": 1,
@@ -99,6 +183,30 @@
       "url": ""
     },
     {
+      "id": "m1_1394afd7",
+      "title": "2027 동계훈련마라톤대회",
+      "month": 1,
+      "dateText": "1월 30일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 30일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://kihogprun.co.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_ce577c66",
+      "title": "대관령시리즈 겨울편 트레일런&트레킹",
+      "month": 1,
+      "dateText": "1월 30일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 30일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://daegwallyeongrun.com/ko?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "fv27_t_0130",
       "title": "대관령 시리즈 겨울편 하늘목장 트레일런",
       "month": 1,
@@ -109,6 +217,18 @@
       "reviewCount": 0,
       "description": "2027년 1월 30일(토) 강원 대관령 하늘목장에서 열리는 트레일러닝 대회입니다. (피니셔빌리지 2027 일정 · 접수 중)",
       "url": ""
+    },
+    {
+      "id": "m1_90ace35d",
+      "title": "2027 평창 대관령 알몸마라톤",
+      "month": 1,
+      "dateText": "1월 31일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 31일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "fv27_m_0131",
@@ -135,6 +255,54 @@
       "url": ""
     },
     {
+      "id": "m1_604f424b",
+      "title": "제19회 전국새해알몸마라톤",
+      "month": 1,
+      "dateText": "1월 3일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 3일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://r.dgrunner.co.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_211758b6",
+      "title": "2027 네버스탑 1500K 돌파 팀 마라톤",
+      "month": 1,
+      "dateText": "1월 4일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 4일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://comport.kr/sub/NEVERSTOP/index.html?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_2534fd03",
+      "title": "팀마라톤1500K",
+      "month": 1,
+      "dateText": "1월 4일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 4일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://comport.kr/sub/NEVERSTOP/index.html?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_f36ede11",
+      "title": "2027 서울 불암산트레일",
+      "month": 1,
+      "dateText": "1월 9일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 9일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.mtrailrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "jan_2",
       "title": "서울 불암산트레일",
       "month": 1,
@@ -147,6 +315,18 @@
       "url": ""
     },
     {
+      "id": "m2_3c027db6",
+      "title": "2027 전마협 고흥 누리호 마라톤대회",
+      "month": 2,
+      "dateText": "2월 13일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2월 13일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/f3c362bc-532f-4f3c-bc21-76d3023bfb3a?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "fv27_m_0213",
       "title": "전마협 고흥 누리호 마라톤",
       "month": 2,
@@ -157,6 +337,18 @@
       "reviewCount": 0,
       "description": "2027년 2월 13일(토) 전남 고흥에서 열리는 마라톤 공식 일정입니다. (피니셔빌리지 2027 일정)",
       "url": ""
+    },
+    {
+      "id": "m2_8147c32d",
+      "title": "2027 초코런",
+      "month": 2,
+      "dateText": "2월 14일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2월 14일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.chocorun.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "fv27_t_0214",
@@ -181,6 +373,42 @@
       "reviewCount": 0,
       "description": "봄 마라톤 시즌을 앞두고 개인 최고 기록(PB) 경신을 목표로 하는 30K 빌드업 레이스입니다.",
       "url": ""
+    },
+    {
+      "id": "m2_5728b840",
+      "title": "2027 낭만러너마라톤",
+      "month": 2,
+      "dateText": "2월 20일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2월 20일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://hope-young.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m2_683fcf41",
+      "title": "2027 전마협 청주 무심천 노을 마라톤",
+      "month": 2,
+      "dateText": "2월 20일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2월 20일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/b8949d3b-ed3e-4cc5-86d1-49f7e1b02546?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m2_75e00e73",
+      "title": "2027 희망 청춘 런",
+      "month": 2,
+      "dateText": "2월 20일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2월 20일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://hope-young.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "fv27_m_0220a",
@@ -2955,6 +3183,18 @@
       "url": "http://koreatrail.net/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m12_e3dd9d1b",
+      "title": "제36회 진주마라톤",
+      "month": 12,
+      "dateText": "12월 13일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 13일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.jinma.co.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "m12_e3f92e18",
       "title": "제36회 진주마라톤 NEW",
       "month": 12,
@@ -2991,6 +3231,18 @@
       "url": "http://bamseom.com/"
     },
     {
+      "id": "m12_c3122042",
+      "title": "2026금산 송년 무료 초청 마라톤 축제",
+      "month": 12,
+      "dateText": "12월 19일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 19일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/6397382b-be8d-4aee-b724-68f9fad03f29?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "m12_872d0de4",
       "title": "2026금산 송년 무료 초청 마라톤 축제 NEW",
       "month": 12,
@@ -3001,6 +3253,18 @@
       "reviewCount": 0,
       "description": "12월 19일 충남 지역에서 열리는 러닝 대회입니다.",
       "url": "https://mara1080.com/event/48ef8481-d64a-4806-85ed-27293c4ea478"
+    },
+    {
+      "id": "m12_bb72db43",
+      "title": "제2회 청춘 릴레이 마라톤",
+      "month": 12,
+      "dateText": "12월 19일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 19일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://youngrun.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "m12_bd0fde7d",
@@ -3027,6 +3291,18 @@
       "url": "http://slowrun.kr/?utm_source=gemini"
     },
     {
+      "id": "m12_6ab4555f",
+      "title": "2026 슬로우런마라톤(a.k.a. 동계훈련)",
+      "month": 12,
+      "dateText": "12월 20일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 20일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://slowrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "fv27_t_1224",
       "title": "OSK 서울둘레길 100마일 트레일워커",
       "month": 12,
@@ -3037,6 +3313,18 @@
       "reviewCount": 0,
       "description": "2027년 12월 24일(금) 서울둘레길에서 열리는 100마일 트레일워커 대회입니다. (피니셔빌리지 2027 일정 · 접수 중)",
       "url": ""
+    },
+    {
+      "id": "m12_98e71089",
+      "title": "2026 코리아 시즌 레이스",
+      "month": 12,
+      "dateText": "12월 26일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 26일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://k-run.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "m12_80e52005",
@@ -3063,6 +3351,18 @@
       "url": ""
     },
     {
+      "id": "m12_f63272ae",
+      "title": "경주 통포트레일",
+      "month": 12,
+      "dateText": "12월 27일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 27일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.mtrailrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
       "id": "m12_d34f0d24",
       "title": "경주 통포트레일 NEW",
       "month": 12,
@@ -3073,6 +3373,18 @@
       "reviewCount": 0,
       "description": "12월 27일 경북 지역에서 열리는 러닝 대회입니다.",
       "url": "http://www.mtrailrun.kr/"
+    },
+    {
+      "id": "m12_8909c19c",
+      "title": "대회취소",
+      "month": 12,
+      "dateText": "12월 28일",
+      "distances": "미정",
+      "region": "기타",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "12월 28일 기타 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://hgru/?utm_source=marathongo&utm_medium=referral"
     },
     {
       "id": "fv27_m_1204a",
