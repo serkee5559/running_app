@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
 import '../services/health_sync_service.dart';
 import '../services/kakao_auth_service.dart';
-import '../theme/app_theme.dart';
+import '../widgets/forui_components.dart';
 import 'interval_stopwatch_screen.dart';
 import 'my_run_screen.dart';
 
@@ -132,36 +132,42 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
           child: Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              color: FColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: FColors.border, width: 1),
             ),
             child: Row(
               children: List.generate(2, (i) {
-                final label = i == 0 ? '러닝' : '인터벌';
+                final label = i == 0 ? 'GPS 러닝' : '인터벌';
                 final selected = i == _subIndex;
                 return Expanded(
                   child: GestureDetector(
                     onTap: () => setState(() => _subIndex = i),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      height: 38,
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: selected ? _teal : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
+                        color: selected ? Colors.white : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                        border: selected
+                            ? Border.all(color: FColors.border, width: 1)
+                            : null,
                       ),
                       child: Text(
                         label,
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight:
+                              selected ? FontWeight.w800 : FontWeight.w600,
                           color: selected
-                              ? Colors.white
-                              : AppColors.textSecondary,
+                              ? FColors.textPrimary
+                              : FColors.textSecondary,
                         ),
                       ),
                     ),
@@ -186,95 +192,66 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
 
   Widget _buildGpsTrackerReadyBody() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_teal, _blue],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+            borderRadius: 20,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.gps_not_fixed,
-                            color: Colors.white,
-                            size: 15,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'GPS 준비',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                    FBadgePill(
+                      label: 'GPS 준비',
+                      backgroundColor: FColors.surfaceTint,
+                      textColor: FColors.primary,
+                      borderColor: FColors.borderTint,
+                      icon: Icons.gps_not_fixed,
+                    ),
+                    FBadgePill(
+                      label: '자동 1km 구간',
+                      backgroundColor: FColors.surfaceSubtle,
+                      textColor: FColors.textSecondary,
+                      borderColor: FColors.border,
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 const Text(
                   '00:00',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 52,
+                    fontSize: 54,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: FColors.textPrimary,
                     letterSpacing: -1.5,
                     height: 1.0,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                const Text(
                   '경과 시간',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Colors.white.withOpacity(0.85),
+                    color: FColors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Row(
-                    children: [
-                      _TrackerMetric(label: '거리', value: '0.00 km'),
-                      _TrackerMetric(label: '평균 페이스', value: "--'--\"/km"),
-                      _TrackerMetric(label: '속도', value: '0.0 km/h'),
-                    ],
-                  ),
+                const Row(
+                  children: [
+                    _TrackerMetric(label: '거리', value: '0.00 km'),
+                    SizedBox(width: 8),
+                    _TrackerMetric(label: '평균 페이스', value: "--'--\""),
+                    SizedBox(width: 8),
+                    _TrackerMetric(label: '속도', value: '0.0 km/h'),
+                  ],
                 ),
               ],
             ),
@@ -286,6 +263,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFDE68A), width: 1),
               ),
               child: Text(
                 _statusMessage!,
@@ -297,82 +275,114 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Container(
+          const SizedBox(height: 12),
+          FCardBox(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: TextField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: '운동 이름',
-                hintText: '예: 한강 저녁 러닝',
-                filled: true,
-                fillColor: const Color(0xFFF6F9FC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+            borderRadius: 18,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  '운동 이름',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: FColors.textSecondary,
+                  ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 54,
-            child: ElevatedButton.icon(
-              onPressed: _isStarting ? null : _startRunPopup,
-              icon: _isStarting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _titleController,
+                  decoration: InputDecoration(
+                    hintText: '예: 한강 저녁 러닝',
+                    hintStyle: const TextStyle(color: FColors.textMuted),
+                    filled: true,
+                    fillColor: FColors.surfaceSubtle,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: FColors.border,
+                        width: 1,
                       ),
-                    )
-                  : const Icon(Icons.play_arrow_rounded, size: 28),
-              label: Text(
-                _isStarting ? '위치 권한 확인 중...' : 'GPS 러닝 시작',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: FColors.border,
+                        width: 1,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: FColors.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _teal,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: _isStarting ? null : _startRunPopup,
+                    icon: _isStarting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.play_arrow_rounded, size: 24),
+                    label: Text(
+                      _isStarting ? '위치 권한 확인 중...' : 'GPS 러닝 시작',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _teal,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Container(
+          const SizedBox(height: 14),
+          FCardBox(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-            ),
+            borderRadius: 18,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '1km 구간 기록',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF141B24),
+                const FSectionHeader(
+                  title: '1km 구간 기록',
+                  trailing: FBadgePill(
+                    label: '대기 중',
+                    backgroundColor: FColors.surfaceSubtle,
+                    textColor: FColors.textSecondary,
+                    borderColor: FColors.border,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  height: 120,
+                  height: 108,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF6F9FC),
-                    borderRadius: BorderRadius.circular(14),
+                    color: FColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: FColors.border, width: 1),
                   ),
                   child: const Center(
                     child: Text(
@@ -380,7 +390,7 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF8A94A0),
+                        color: FColors.textSecondary,
                         height: 1.5,
                       ),
                     ),
@@ -712,10 +722,10 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: FColors.canvas,
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -729,74 +739,49 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF141B24),
+                          color: FColors.textPrimary,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: _confirmClose,
                       icon: const Icon(Icons.close_rounded, size: 24),
-                      color: const Color(0xFF4B5563),
+                      color: FColors.textSecondary,
                       tooltip: '닫기',
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [_teal, _blue],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
+                FCardBox(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                  borderRadius: 20,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _isPaused
-                                      ? Icons.pause_circle_filled
-                                      : Icons.gps_fixed,
-                                  color: Colors.white,
-                                  size: 15,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  _isPaused ? '일시정지' : 'GPS 측정 중',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          FBadgePill(
+                            label: _isPaused ? '일시정지' : 'GPS 측정 중',
+                            backgroundColor: _isPaused
+                                ? const Color(0xFFFFF8E6)
+                                : FColors.surfaceTint,
+                            textColor: _isPaused
+                                ? const Color(0xFFB45309)
+                                : FColors.primary,
+                            borderColor: _isPaused
+                                ? const Color(0xFFFDE68A)
+                                : FColors.borderTint,
+                            icon: _isPaused
+                                ? Icons.pause_circle_filled
+                                : Icons.gps_fixed,
                           ),
                           const Spacer(),
                           if (_lastAccuracyMeters != null)
-                            Text(
-                              '정확도 ±${_lastAccuracyMeters!.round()}m',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.9),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            FBadgePill(
+                              label: '정확도 ±${_lastAccuracyMeters!.round()}m',
+                              backgroundColor: FColors.surfaceSubtle,
+                              textColor: FColors.textSecondary,
+                              borderColor: FColors.border,
                             ),
                         ],
                       ),
@@ -804,50 +789,45 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                       Text(
                         _formatTimer(_elapsedSeconds),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 56,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: _isPaused
+                              ? FColors.textPrimary
+                              : FColors.primary,
                           letterSpacing: -1.5,
                           height: 1.0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      const Text(
                         '경과 시간',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: Colors.white.withOpacity(0.85),
+                          color: FColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          children: [
-                            _TrackerMetric(
-                              label: '거리',
-                              value: '${distKm.toStringAsFixed(2)} km',
-                            ),
-                            _TrackerMetric(
-                              label: '평균 페이스',
-                              value: '$avgPace/km',
-                            ),
-                            _TrackerMetric(
-                              label: '속도',
-                              value: '${speedKmh.toStringAsFixed(1)} km/h',
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          _TrackerMetric(
+                            label: '거리',
+                            value: '${distKm.toStringAsFixed(2)} km',
+                          ),
+                          const SizedBox(width: 8),
+                          _TrackerMetric(
+                            label: '평균 페이스',
+                            value: '$avgPace/km',
+                          ),
+                          const SizedBox(width: 8),
+                          _TrackerMetric(
+                            label: '속도',
+                            value: '${speedKmh.toStringAsFixed(1)} km/h',
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -862,6 +842,10 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFDE68A),
+                        width: 1,
+                      ),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -873,12 +857,12 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 54,
+                        height: 52,
                         child: ElevatedButton.icon(
                           onPressed: _isSaving
                               ? null
@@ -901,8 +885,9 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                                 ? _teal
                                 : const Color(0xFFF59E0B),
                             foregroundColor: Colors.white,
+                            elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -911,7 +896,7 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: SizedBox(
-                        height: 54,
+                        height: 52,
                         child: ElevatedButton.icon(
                           onPressed: _isSaving ? null : _finishAndSave,
                           icon: _isSaving
@@ -934,8 +919,9 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF1E293B),
                             foregroundColor: Colors.white,
+                            elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -943,86 +929,75 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Container(
+                const SizedBox(height: 14),
+                FCardBox(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                  borderRadius: 18,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '1km 구간 기록',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF141B24),
-                            ),
-                          ),
-                          Text(
-                            '현재 ${distKm.toStringAsFixed(2)} / ${_nextKmTarget}.00 km',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF6B7480),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      FSectionHeader(
+                        title: '1km 구간 기록',
+                        trailing: FBadgePill(
+                          label:
+                              '${distKm.toStringAsFixed(2)} / $_nextKmTarget.00 km',
+                          backgroundColor: FColors.surfaceSubtle,
+                          textColor: FColors.textSecondary,
+                          borderColor: FColors.border,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       if (_splits.isEmpty)
                         Container(
-                          height: 120,
+                          height: 112,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF6F9FC),
-                            borderRadius: BorderRadius.circular(14),
+                            color: FColors.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: FColors.border,
+                              width: 1,
+                            ),
                           ),
                           child: const Center(
                             child: Text(
                               '1km에 도달하면 구간 기록이 자동으로 쌓입니다.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF8A94A0),
+                                color: FColors.textSecondary,
                               ),
                             ),
                           ),
                         )
                       else
                         ..._splits.reversed.map(
-                          (s) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                          (s) => Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: FColors.divider,
+                                  width: 1,
+                                ),
+                              ),
+                            ),
                             child: Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _teal.withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${s.km} km',
-                                    style: const TextStyle(
-                                      color: _teal,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12.5,
-                                    ),
-                                  ),
+                                FBadgePill(
+                                  label: '${s.km} km',
+                                  backgroundColor: FColors.surfaceTint,
+                                  textColor: FColors.primary,
+                                  borderColor: FColors.borderTint,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Text(
                                   '구간 ${_formatTimer(s.splitSeconds)}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
-                                    color: Color(0xFF141B24),
+                                    color: FColors.textPrimary,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                                 const Spacer(),
@@ -1030,8 +1005,11 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                                   '누적 ${_formatTimer(s.totalSeconds)}',
                                   style: const TextStyle(
                                     fontSize: 12.5,
-                                    color: Color(0xFF6B7480),
+                                    color: FColors.textSecondary,
                                     fontWeight: FontWeight.w600,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -1059,28 +1037,37 @@ class _TrackerMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: FColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: FColors.border, width: 1),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: FColors.textPrimary,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: Colors.white.withOpacity(0.85),
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: FColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

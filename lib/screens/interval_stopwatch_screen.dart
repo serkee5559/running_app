@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import '../theme/app_theme.dart';
+import '../widgets/forui_components.dart';
 
 enum _IntervalKind { lap, rest }
 
@@ -103,78 +103,40 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 108),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-            ),
+          FCardBox(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+            borderRadius: 20,
             child: Column(
               children: [
-                Row(
+                const Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6B7280).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.gps_not_fixed,
-                            size: 13,
-                            color: Color(0xFF6B7280),
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'GPS 준비',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF6B7280),
-                            ),
-                          ),
-                        ],
-                      ),
+                    FBadgePill(
+                      label: 'GPS 준비',
+                      backgroundColor: FColors.surfaceTint,
+                      textColor: FColors.primary,
+                      borderColor: FColors.borderTint,
+                      icon: Icons.gps_not_fixed,
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF6F7FB),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        '총 0.00 km',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF3E4752),
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                    Spacer(),
+                    FBadgePill(
+                      label: '총 0.00 km',
+                      backgroundColor: FColors.surfaceSubtle,
+                      textColor: FColors.textSecondary,
+                      borderColor: FColors.border,
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 const Text(
                   '랩 1 타임',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF6B7280),
+                    color: FColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -183,11 +145,11 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                   child: Text(
                     '00:00.00',
                     style: TextStyle(
-                      fontSize: 56,
-                      fontWeight: FontWeight.w300,
+                      fontSize: 54,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: -1.5,
                       height: 1.0,
-                      color: Color(0xFF141B24),
+                      color: FColors.textPrimary,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -196,9 +158,9 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                 const Text(
                   '전체 시간  00:00.00',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF6B7280),
+                    color: FColors.textSecondary,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -209,7 +171,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                     size: 104,
                     fontSize: 19,
                     isLoading: _isStarting,
-                    backgroundColor: const Color(0xFF3592FD),
+                    backgroundColor: FColors.primary,
                     foregroundColor: Colors.white,
                     onTap: _isStarting ? null : _startIntervalPopup,
                   ),
@@ -224,6 +186,7 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFDE68A), width: 1),
               ),
               child: Text(
                 _statusMessage!,
@@ -237,21 +200,43 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
           ],
           const SizedBox(height: 12),
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: const Center(
-                child: Text(
-                  '시작 버튼을 누르면 전체 화면으로 전환되며\nGPS 거리와 함께 랩·휴식 기록이 쌓입니다.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    color: Color(0xFF8A94A0),
-                    height: 1.5,
+            child: FCardBox(
+              padding: const EdgeInsets.all(16),
+              borderRadius: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FSectionHeader(
+                    title: '랩 · 휴식 기록',
+                    trailing: FBadgePill(
+                      label: '대기 중',
+                      backgroundColor: FColors.surfaceSubtle,
+                      textColor: FColors.textSecondary,
+                      borderColor: FColors.border,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: FColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: FColors.border, width: 1),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          '시작 버튼을 누르면 전체 화면으로 전환되며\nGPS 거리와 함께 랩·휴식 기록이 쌓입니다.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: FColors.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -559,7 +544,17 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
         ? _red
         : _currentKind == _IntervalKind.lap
             ? _indigo
-            : _amber;
+            : const Color(0xFFB45309);
+    final statusBg = !_isRunning
+        ? const Color(0xFFFEF2F2)
+        : _currentKind == _IntervalKind.lap
+            ? FColors.surfaceTint
+            : const Color(0xFFFFF8E6);
+    final statusBorder = !_isRunning
+        ? const Color(0xFFFECACA)
+        : _currentKind == _IntervalKind.lap
+            ? FColors.borderTint
+            : const Color(0xFFFDE68A);
 
     return PopScope(
       canPop: false,
@@ -569,10 +564,10 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: FColors.canvas,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -583,85 +578,47 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF141B24),
+                        color: FColors.textPrimary,
                       ),
                     ),
                     const Spacer(),
                     IconButton(
                       onPressed: _confirmClose,
                       icon: const Icon(Icons.close_rounded, size: 24),
-                      color: const Color(0xFF4B5563),
+                      color: FColors.textSecondary,
                       tooltip: '닫기',
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
+                FCardBox(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                  borderRadius: 20,
                   child: Column(
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusColor.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _isRunning
-                                      ? Icons.gps_fixed
-                                      : Icons.gps_not_fixed,
-                                  size: 13,
-                                  color: statusColor,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  statusLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: statusColor,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          FBadgePill(
+                            label: statusLabel,
+                            backgroundColor: statusBg,
+                            textColor: statusColor,
+                            borderColor: statusBorder,
+                            icon: _isRunning
+                                ? Icons.gps_fixed
+                                : Icons.gps_not_fixed,
                           ),
                           const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF6F7FB),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              _lastAccuracyMeters != null
-                                  ? '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km · ±${_lastAccuracyMeters!.round()}m'
-                                  : '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF3E4752),
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
+                          FBadgePill(
+                            label: _lastAccuracyMeters != null
+                                ? '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km · ±${_lastAccuracyMeters!.round()}m'
+                                : '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km',
+                            backgroundColor: FColors.surfaceSubtle,
+                            textColor: FColors.textPrimary,
+                            borderColor: FColors.border,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Text(
                         _currentKind == _IntervalKind.lap
                             ? '랩 $_lapCount 타임'
@@ -680,12 +637,12 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                         child: Text(
                           _formatMs(currentSegMs),
                           style: TextStyle(
-                            fontSize: 56,
-                            fontWeight: FontWeight.w300,
+                            fontSize: 54,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: -1.5,
                             height: 1.0,
                             color: _currentKind == _IntervalKind.lap
-                                ? const Color(0xFF141B24)
+                                ? FColors.textPrimary
                                 : const Color(0xFFB45309),
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
@@ -695,9 +652,9 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                       Text(
                         '전체 시간  ${_formatMs(totalMs)}',
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF6B7280),
+                          color: FColors.textSecondary,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -719,7 +676,7 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               label: '휴식',
                               size: 64,
                               fontSize: 13.5,
-                              backgroundColor: const Color(0xFFF0F9FD),
+                              backgroundColor: FColors.surfaceTint,
                               foregroundColor: _indigo,
                               onTap: () =>
                                   _recordAndSwitch(_IntervalKind.rest),
@@ -744,8 +701,8 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                               label: '재설정',
                               size: 68,
                               fontSize: 14,
-                              backgroundColor: const Color(0xFFF3F5F8),
-                              foregroundColor: const Color(0xFF374151),
+                              backgroundColor: FColors.surfaceSubtle,
+                              foregroundColor: FColors.textPrimary,
                               onTap: _handleResetAndClose,
                             ),
                             _CircleControlButton(
@@ -771,6 +728,10 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFDE68A),
+                        width: 1,
+                      ),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -784,20 +745,17 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                 ],
                 const SizedBox(height: 12),
                 Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
+                  child: FCardBox(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
                     ),
+                    borderRadius: 18,
                     child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
                       itemCount: 1 + _completedEntries.length,
                       separatorBuilder: (_, __) => const Divider(
                         height: 1,
-                        color: Color(0xFFF1F3F9),
+                        color: FColors.divider,
                       ),
                       itemBuilder: (_, index) {
                         if (index == 0) {
@@ -925,45 +883,46 @@ class _IntervalRecordRow extends StatelessWidget {
     } else if (isRest) {
       textColor = const Color(0xFFD97706);
     } else {
-      textColor = const Color(0xFF14161F);
+      textColor = FColors.textPrimary;
     }
+
+    final pillBg = isFastest
+        ? const Color(0xFFECFDF5)
+        : isSlowest
+            ? const Color(0xFFFEF2F2)
+            : isRest
+                ? const Color(0xFFFFF8E6)
+                : FColors.surfaceTint;
+    final pillText = isFastest
+        ? const Color(0xFF059669)
+        : isSlowest
+            ? const Color(0xFFEF4444)
+            : isRest
+                ? const Color(0xFFD97706)
+                : FColors.primary;
+    final pillBorder = isFastest
+        ? const Color(0xFFA7F3D0)
+        : isSlowest
+            ? const Color(0xFFFECACA)
+            : isRest
+                ? const Color(0xFFFDE68A)
+                : FColors.borderTint;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: isFastest
-                  ? const Color(0xFFD1FAE5)
-                  : isSlowest
-                      ? const Color(0xFFFEE2E2)
-                      : isRest
-                          ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFF0F9FD),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              isRest ? '휴식' : '랩',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: isFastest
-                    ? const Color(0xFF059669)
-                    : isSlowest
-                        ? const Color(0xFFEF4444)
-                        : isRest
-                            ? const Color(0xFFD97706)
-                            : const Color(0xFF3592FD),
-              ),
-            ),
+          FBadgePill(
+            label: isRest ? '휴식' : '랩',
+            backgroundColor: pillBg,
+            textColor: pillText,
+            borderColor: pillBorder,
           ),
           const SizedBox(width: 10),
           Text(
             label,
             style: TextStyle(
-              fontSize: 15.5,
+              fontSize: 15,
               fontWeight: isLive ? FontWeight.w800 : FontWeight.w600,
               color: textColor,
             ),
@@ -976,27 +935,17 @@ class _IntervalRecordRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isRest
                     ? const Color(0xFFF59E0B)
-                    : const Color(0xFF3592FD),
+                    : FColors.primary,
                 shape: BoxShape.circle,
               ),
             ),
           ],
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF6F7FB),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              distanceText,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF5C6672),
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
+          FBadgePill(
+            label: distanceText,
+            backgroundColor: FColors.surfaceSubtle,
+            textColor: FColors.textSecondary,
+            borderColor: FColors.border,
           ),
           const SizedBox(width: 10),
           SizedBox(
@@ -1005,7 +954,7 @@ class _IntervalRecordRow extends StatelessWidget {
               durationText,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: 15.5,
+                fontSize: 15,
                 fontWeight: isLive ? FontWeight.w800 : FontWeight.w600,
                 color: textColor,
                 fontFeatures: const [FontFeature.tabularFigures()],
