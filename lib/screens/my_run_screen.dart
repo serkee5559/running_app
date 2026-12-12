@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/firebase_run_service.dart';
 import '../services/health_sync_service.dart';
 import '../services/kakao_auth_service.dart';
+import '../widgets/forui_components.dart';
 
 class RunRecord {
   final String id;
@@ -676,7 +677,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
       onRefresh: _refreshRecords,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(22, 16, 22, 100),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -686,16 +687,16 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     .scale(1.0)
                     .clamp(1.0, 1.35);
                 final cardInnerWidth =
-                    (constraints.maxWidth - 44).clamp(200.0, 800.0);
+                    (constraints.maxWidth - 40).clamp(200.0, 800.0);
                 final cellWidth = (cardInnerWidth - 36) / 7;
                 final cellHeight = cellWidth / 0.92;
                 final calendarGridHeight = 6 * cellHeight + 5 * 6;
-                final baseHeaderAndStats = 152.0 + 114.0 * textScale;
+                final baseHeaderAndStats = 148.0 + 112.0 * textScale;
                 final chartSectionHeight = _isCalendarMode
                     ? (76.0 + 36.0 * textScale + calendarGridHeight)
                     : (218.0 + 36.0 * textScale);
                 final pageViewHeight =
-                    baseHeaderAndStats + chartSectionHeight + 12.0;
+                    baseHeaderAndStats + chartSectionHeight + 14.0;
 
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
@@ -824,78 +825,98 @@ class _MyRunScreenState extends State<MyRunScreen> {
               },
             ),
             const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _selectedDay == null
-                        ? '${activeMonth.year}년 ${activeMonth.month}월 러닝 기록'
-                        : '${activeMonth.month}월 $_selectedDay일 러닝 기록',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF14161F),
-                    ),
-                  ),
-                  if (_selectedDay != null)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
+            FSectionHeader(
+              title: _selectedDay == null
+                  ? '${activeMonth.year}년 ${activeMonth.month}월 러닝 기록'
+                  : '${activeMonth.month}월 $_selectedDay일 러닝 기록',
+              trailing: _selectedDay != null
+                  ? FBadgePill(
+                      label: '전체 보기',
+                      icon: Icons.close_rounded,
+                      borderColor: FColors.borderTint,
                       onTap: () => setState(() => _selectedDay = null),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0F9FD),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '전체 보기',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: _tealPrimary,
-                              ),
-                            ),
-                            SizedBox(width: 3),
-                            Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: _tealPrimary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                    )
+                  : filteredRecords.isNotEmpty
+                      ? FBadgePill(
+                          label: '${filteredRecords.length}건',
+                          backgroundColor: FColors.surfaceSubtle,
+                          textColor: FColors.textSecondary,
+                          borderColor: FColors.border,
+                        )
+                      : null,
             ),
             const SizedBox(height: 12),
             if (dateGroups.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
+              FCardBox(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 28,
                 ),
-                child: Center(
-                  child: Text(
-                    _selectedDay != null
-                        ? '${activeMonth.month}월 $_selectedDay일에는 러닝 기록이 없습니다.'
-                        : '이 달의 러닝 기록이 없습니다.\n우측 상단 설정에서 건강 앱을 연동하거나 [기록 추가]를 눌러보세요.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF888888),
-                      fontSize: 13.5,
-                      height: 1.5,
+                child: Column(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: FColors.surfaceTint,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: FColors.borderTint, width: 1),
+                      ),
+                      child: const Icon(
+                        Icons.directions_run_rounded,
+                        color: FColors.primary,
+                        size: 22,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _selectedDay != null
+                          ? '${activeMonth.month}월 $_selectedDay일에는 러닝 기록이 없어요'
+                          : '이 달의 러닝 기록이 없어요',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: FColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _selectedDay != null
+                          ? '다른 날짜를 선택하거나 전체 보기를 눌러보세요.'
+                          : '우측 상단 설정에서 건강 앱을 연동하거나 직접 기록을 추가해 보세요.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: FColors.textSecondary,
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
+                    ),
+                    if (_selectedDay == null) ...[
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _openAddRecordDialog,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('러닝 기록 추가'),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: FColors.surfaceTint,
+                          foregroundColor: FColors.primary,
+                          side: const BorderSide(
+                            color: FColors.borderTint,
+                            width: 1,
+                          ),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               )
             else
@@ -905,13 +926,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   (sum, r) => sum + r.distanceKm,
                 );
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
+                          horizontal: 2,
                           vertical: 6,
                         ),
                         child: Row(
@@ -920,95 +941,31 @@ class _MyRunScreenState extends State<MyRunScreen> {
                             Text(
                               group.header,
                               style: const TextStyle(
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF6E7585),
+                                color: FColors.textSecondary,
                               ),
                             ),
-                            Text(
-                              '${groupDist.toStringAsFixed(1)} km',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: _tealPrimary,
-                              ),
+                            FBadgePill(
+                              label: '${groupDist.toStringAsFixed(1)} km',
                             ),
                           ],
                         ),
                       ),
-                      const Divider(height: 1, color: Color(0xFFECEEF3)),
-                      ...group.items.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final r = entry.value;
-                        return Column(
-                          children: [
-                            if (idx > 0)
-                              const Divider(
-                                height: 1,
-                                color: Color(0xFFF3F4F8),
-                              ),
-                            InkWell(
-                              onTap: () => _openRecordDetail(r),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            r.title,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 15,
-                                              color: Color(0xFF14161F),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            r.source,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFF8A919E),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          '${r.distanceKm.toStringAsFixed(1)} km',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 15,
-                                            color: Color(0xFF14161F),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${r.durationFormatted} · ${r.paceFormatted}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF6E7585),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }),
+                      const SizedBox(height: 4),
+                      FTileGroup(
+                        children: group.items.map((r) {
+                          return FTileItem(
+                            leadingIcon: Icons.directions_run_rounded,
+                            title: r.title,
+                            subtitle: r.source,
+                            trailingTitle: '${r.distanceKm.toStringAsFixed(1)} km',
+                            trailingSubtitle:
+                                '${r.durationFormatted} · ${r.paceFormatted}',
+                            onTap: () => _openRecordDetail(r),
+                          );
+                        }).toList(),
+                      ),
                     ],
                   ),
                 );
@@ -1061,19 +1018,9 @@ class _MyRunScreenState extends State<MyRunScreen> {
         cardMonth.year == activeMonth.year && cardMonth.month == activeMonth.month;
     final cardSelectedDay = isActiveCard ? _selectedDay : null;
 
-    return Container(
+    return FCardBox(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF202A38).withOpacity(0.055),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+      borderRadius: 20,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1206,24 +1153,29 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     },
                   );
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: FColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: FColors.border, width: 1),
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         '${cardMonth.year}년 ${cardMonth.month}월',
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF292A2C),
+                          color: FColors.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 2),
                       const Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: Color(0xFF14161F),
-                        size: 20,
+                        color: FColors.textPrimary,
+                        size: 18,
                       ),
                     ],
                   ),
@@ -1232,57 +1184,69 @@ class _MyRunScreenState extends State<MyRunScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    tooltip: '새로고침',
-                    onPressed: _isRefreshing ? null : _refreshRecords,
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFF2F3F5),
-                      minimumSize: const Size(42, 42),
-                      padding: EdgeInsets.zero,
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: FColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: FColors.border, width: 1),
                     ),
-                    icon: _isRefreshing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: _tealPrimary,
+                    child: IconButton(
+                      tooltip: '새로고침',
+                      onPressed: _isRefreshing ? null : _refreshRecords,
+                      padding: EdgeInsets.zero,
+                      icon: _isRefreshing
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: FColors.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.refresh_rounded,
+                              size: 19,
+                              color: FColors.textSecondary,
                             ),
-                          )
-                        : const Icon(
-                            Icons.refresh_rounded,
-                            size: 21,
-                            color: Color(0xFF6E7585),
-                          ),
-                  ),
-                  IconButton(
-                    tooltip: '기록 추가',
-                    onPressed: _openAddRecordDialog,
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF3592FD),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(42, 42),
-                      padding: EdgeInsets.zero,
                     ),
-                    icon: const Icon(
-                      Icons.add_rounded,
-                      size: 24,
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: IconButton(
+                      tooltip: '기록 추가',
+                      onPressed: _openAddRecordDialog,
+                      style: IconButton.styleFrom(
+                        backgroundColor: FColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           const Text(
             '이번 달 누적 거리',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF6E7378),
+              fontWeight: FontWeight.w600,
+              color: FColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -1290,25 +1254,25 @@ class _MyRunScreenState extends State<MyRunScreen> {
               Text(
                 totalDist.toStringAsFixed(1),
                 style: const TextStyle(
-                  fontSize: 48,
+                  fontSize: 44,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -1.4,
                   height: 1.0,
-                  color: _tealPrimary,
+                  color: FColors.primary,
                 ),
               ),
               const SizedBox(width: 6),
               const Text(
                 'km',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF6E7585),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: FColors.textSecondary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(
             children: [
               _MonthlyStatCard(value: '${monthRecords.length}', label: '러닝'),
@@ -1321,12 +1285,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7F8FA),
-              borderRadius: BorderRadius.circular(20),
+              color: FColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: FColors.border, width: 1),
             ),
             child: Column(
               children: [
@@ -1336,26 +1301,16 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     Text(
                       _isCalendarMode ? '월간 달력' : '일별 거리',
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF292A2C),
+                        color: FColors.textPrimary,
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _ModeToggleChip(
-                          label: '그래프',
-                          selected: !_isCalendarMode,
-                          onTap: () => setState(() => _isCalendarMode = false),
-                        ),
-                        const SizedBox(width: 6),
-                        _ModeToggleChip(
-                          label: '달력',
-                          selected: _isCalendarMode,
-                          onTap: () => setState(() => _isCalendarMode = true),
-                        ),
-                      ],
+                    FSegmentedTabs(
+                      labels: const ['그래프', '달력'],
+                      selectedIndex: _isCalendarMode ? 1 : 0,
+                      onChanged: (idx) =>
+                          setState(() => _isCalendarMode = idx == 1),
                     ),
                   ],
                 ),
@@ -1398,10 +1353,11 @@ class _MonthlyStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0xFFF7F8FA),
-          borderRadius: BorderRadius.circular(14),
+          color: FColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: FColors.border, width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1411,58 +1367,24 @@ class _MonthlyStatCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF292A2C),
+                color: FColors.textPrimary,
+                letterSpacing: -0.3,
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF6E7378),
+                color: FColors.textSecondary,
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeToggleChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ModeToggleChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF3592FD) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF6E7585),
-          ),
         ),
       ),
     );
