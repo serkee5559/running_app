@@ -202,15 +202,15 @@ class _MyRunScreenState extends State<MyRunScreen> {
             const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FColors.border, width: 1),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FColors.border, width: 1),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: FColors.primary, width: 1.5),
+          borderSide: BorderSide.none,
         ),
       );
     }
@@ -319,7 +319,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                         decoration: BoxDecoration(
                           color: FColors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: FColors.border, width: 1),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -467,12 +466,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                                       ? FColors.surfaceTint
                                       : FColors.surfaceSubtle,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? FColors.primary
-                                        : FColors.border,
-                                    width: 1,
-                                  ),
                                 ),
                                 child: Text(
                                   s.label,
@@ -975,7 +968,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   ? FBadgePill(
                       label: '전체 보기',
                       icon: Icons.close_rounded,
-                      borderColor: FColors.borderTint,
                       onTap: () => setState(() => _selectedDay = null),
                     )
                   : filteredRecords.isNotEmpty
@@ -983,7 +975,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                           label: '${filteredRecords.length}건',
                           backgroundColor: FColors.surfaceSubtle,
                           textColor: FColors.textSecondary,
-                          borderColor: FColors.border,
                         )
                       : null,
             ),
@@ -1002,7 +993,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                       decoration: BoxDecoration(
                         color: FColors.surfaceTint,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: FColors.borderTint, width: 1),
                       ),
                       child: const Icon(
                         Icons.directions_run_rounded,
@@ -1036,17 +1026,13 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     ),
                     if (_selectedDay == null) ...[
                       const SizedBox(height: 16),
-                      OutlinedButton.icon(
+                      TextButton.icon(
                         onPressed: _openAddRecordDialog,
                         icon: const Icon(Icons.add_rounded, size: 18),
                         label: const Text('러닝 기록 추가'),
-                        style: OutlinedButton.styleFrom(
+                        style: TextButton.styleFrom(
                           backgroundColor: FColors.surfaceTint,
                           foregroundColor: FColors.primary,
-                          side: const BorderSide(
-                            color: FColors.borderTint,
-                            width: 1,
-                          ),
                           minimumSize: const Size(0, 42),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -1300,7 +1286,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                   decoration: BoxDecoration(
                     color: FColors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: FColors.border, width: 1),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1332,7 +1317,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
                     decoration: BoxDecoration(
                       color: FColors.surfaceSubtle,
                       borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: FColors.border, width: 1),
                     ),
                     child: IconButton(
                       tooltip: '새로고침',
@@ -1433,7 +1417,6 @@ class _MyRunScreenState extends State<MyRunScreen> {
             decoration: BoxDecoration(
               color: FColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: FColors.border, width: 1),
             ),
             child: Column(
               children: [
@@ -1499,7 +1482,6 @@ class _MonthlyStatCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: FColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: FColors.border, width: 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

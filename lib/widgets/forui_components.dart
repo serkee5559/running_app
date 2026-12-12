@@ -17,12 +17,12 @@ class FColors {
   static const Color textMuted = Color(0xFF9CA3AF);
 }
 
-/// 그림자 없이 1px 보더로 경계를 구분하는 표준 카드
+/// 보더와 그림자 없이 배경색으로 경계를 구분하는 플랫 카드
 class FCardBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color backgroundColor;
-  final Color borderColor;
+  final Color? borderColor;
   final double borderRadius;
 
   const FCardBox({
@@ -30,7 +30,7 @@ class FCardBox extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(18),
     this.backgroundColor = FColors.surface,
-    this.borderColor = FColors.border,
+    this.borderColor,
     this.borderRadius = 18,
   });
 
@@ -41,7 +41,9 @@ class FCardBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor, width: 1),
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 1)
+            : null,
       ),
       child: child,
     );
@@ -70,7 +72,6 @@ class FSegmentedTabs extends StatelessWidget {
       decoration: BoxDecoration(
         color: FColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: FColors.border, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -85,9 +86,6 @@ class FSegmentedTabs extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? Colors.white : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
-                border: selected
-                    ? Border.all(color: FColors.border, width: 1)
-                    : null,
               ),
               child: Text(
                 labels[idx],
@@ -181,7 +179,6 @@ class FTileGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: FColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: FColors.border, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -138,7 +138,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
             decoration: BoxDecoration(
               color: FColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: FColors.border, width: 1),
             ),
             child: Row(
               children: List.generate(2, (i) {
@@ -155,9 +154,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                       decoration: BoxDecoration(
                         color: selected ? Colors.white : Colors.transparent,
                         borderRadius: BorderRadius.circular(9),
-                        border: selected
-                            ? Border.all(color: FColors.border, width: 1)
-                            : null,
                       ),
                       child: Text(
                         label,
@@ -209,14 +205,12 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                       label: 'GPS 준비',
                       backgroundColor: FColors.surfaceTint,
                       textColor: FColors.primary,
-                      borderColor: FColors.borderTint,
                       icon: Icons.gps_not_fixed,
                     ),
                     FBadgePill(
                       label: '자동 1km 구간',
                       backgroundColor: FColors.surfaceSubtle,
                       textColor: FColors.textSecondary,
-                      borderColor: FColors.border,
                     ),
                   ],
                 ),
@@ -263,7 +257,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFDE68A), width: 1),
               ),
               child: Text(
                 _statusMessage!,
@@ -304,24 +297,15 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: FColors.border,
-                        width: 1,
-                      ),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: FColors.border,
-                        width: 1,
-                      ),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: FColors.primary,
-                        width: 1.5,
-                      ),
+                      borderSide: BorderSide.none,
                     ),
                   ),
                 ),
@@ -373,7 +357,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                     label: '대기 중',
                     backgroundColor: FColors.surfaceSubtle,
                     textColor: FColors.textSecondary,
-                    borderColor: FColors.border,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -382,7 +365,6 @@ class _RunTrackerScreenState extends State<RunTrackerScreen> {
                   decoration: BoxDecoration(
                     color: FColors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: FColors.border, width: 1),
                   ),
                   child: const Center(
                     child: Text(
@@ -768,9 +750,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                             textColor: _isPaused
                                 ? const Color(0xFFB45309)
                                 : FColors.primary,
-                            borderColor: _isPaused
-                                ? const Color(0xFFFDE68A)
-                                : FColors.borderTint,
                             icon: _isPaused
                                 ? Icons.pause_circle_filled
                                 : Icons.gps_fixed,
@@ -781,7 +760,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                               label: '정확도 ±${_lastAccuracyMeters!.round()}m',
                               backgroundColor: FColors.surfaceSubtle,
                               textColor: FColors.textSecondary,
-                              borderColor: FColors.border,
                             ),
                         ],
                       ),
@@ -842,10 +820,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0xFFFDE68A),
-                        width: 1,
-                      ),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -943,7 +917,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                               '${distKm.toStringAsFixed(2)} / $_nextKmTarget.00 km',
                           backgroundColor: FColors.surfaceSubtle,
                           textColor: FColors.textSecondary,
-                          borderColor: FColors.border,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -953,10 +926,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                           decoration: BoxDecoration(
                             color: FColors.surfaceSubtle,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: FColors.border,
-                              width: 1,
-                            ),
                           ),
                           child: const Center(
                             child: Text(
@@ -986,7 +955,6 @@ class _GpsRunFullPopupState extends State<_GpsRunFullPopup> {
                                   label: '${s.km} km',
                                   backgroundColor: FColors.surfaceTint,
                                   textColor: FColors.primary,
-                                  borderColor: FColors.borderTint,
                                 ),
                                 const SizedBox(width: 10),
                                 Text(
@@ -1042,7 +1010,6 @@ class _TrackerMetric extends StatelessWidget {
         decoration: BoxDecoration(
           color: FColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: FColors.border, width: 1),
         ),
         child: Column(
           children: [

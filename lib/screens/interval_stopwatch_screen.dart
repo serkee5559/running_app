@@ -118,7 +118,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       label: 'GPS 준비',
                       backgroundColor: FColors.surfaceTint,
                       textColor: FColors.primary,
-                      borderColor: FColors.borderTint,
                       icon: Icons.gps_not_fixed,
                     ),
                     Spacer(),
@@ -126,7 +125,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       label: '총 0.00 km',
                       backgroundColor: FColors.surfaceSubtle,
                       textColor: FColors.textSecondary,
-                      borderColor: FColors.border,
                     ),
                   ],
                 ),
@@ -186,7 +184,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF8E6),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFDE68A), width: 1),
               ),
               child: Text(
                 _statusMessage!,
@@ -212,7 +209,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       label: '대기 중',
                       backgroundColor: FColors.surfaceSubtle,
                       textColor: FColors.textSecondary,
-                      borderColor: FColors.border,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -221,7 +217,6 @@ class _IntervalStopwatchScreenState extends State<IntervalStopwatchScreen> {
                       decoration: BoxDecoration(
                         color: FColors.surfaceSubtle,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: FColors.border, width: 1),
                       ),
                       child: const Center(
                         child: Text(
@@ -550,11 +545,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
         : _currentKind == _IntervalKind.lap
             ? FColors.surfaceTint
             : const Color(0xFFFFF8E6);
-    final statusBorder = !_isRunning
-        ? const Color(0xFFFECACA)
-        : _currentKind == _IntervalKind.lap
-            ? FColors.borderTint
-            : const Color(0xFFFDE68A);
 
     return PopScope(
       canPop: false,
@@ -602,7 +592,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                             label: statusLabel,
                             backgroundColor: statusBg,
                             textColor: statusColor,
-                            borderColor: statusBorder,
                             icon: _isRunning
                                 ? Icons.gps_fixed
                                 : Icons.gps_not_fixed,
@@ -614,7 +603,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                                 : '총 ${(_totalMeters / 1000.0).toStringAsFixed(2)} km',
                             backgroundColor: FColors.surfaceSubtle,
                             textColor: FColors.textPrimary,
-                            borderColor: FColors.border,
                           ),
                         ],
                       ),
@@ -728,10 +716,6 @@ class _IntervalRunFullPopupState extends State<_IntervalRunFullPopup> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFF8E6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0xFFFDE68A),
-                        width: 1,
-                      ),
                     ),
                     child: Text(
                       _statusMessage!,
@@ -900,14 +884,6 @@ class _IntervalRecordRow extends StatelessWidget {
             : isRest
                 ? const Color(0xFFD97706)
                 : FColors.primary;
-    final pillBorder = isFastest
-        ? const Color(0xFFA7F3D0)
-        : isSlowest
-            ? const Color(0xFFFECACA)
-            : isRest
-                ? const Color(0xFFFDE68A)
-                : FColors.borderTint;
-
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
@@ -916,7 +892,6 @@ class _IntervalRecordRow extends StatelessWidget {
             label: isRest ? '휴식' : '랩',
             backgroundColor: pillBg,
             textColor: pillText,
-            borderColor: pillBorder,
           ),
           const SizedBox(width: 10),
           Text(
@@ -945,7 +920,6 @@ class _IntervalRecordRow extends StatelessWidget {
             label: distanceText,
             backgroundColor: FColors.surfaceSubtle,
             textColor: FColors.textSecondary,
-            borderColor: FColors.border,
           ),
           const SizedBox(width: 10),
           SizedBox(
