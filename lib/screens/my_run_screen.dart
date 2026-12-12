@@ -690,11 +690,12 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 final cellWidth = (cardInnerWidth - 36) / 7;
                 final cellHeight = cellWidth / 0.92;
                 final calendarGridHeight = 6 * cellHeight + 5 * 6;
-                final baseHeaderAndStats = 260.0 * textScale;
+                final baseHeaderAndStats = 152.0 + 114.0 * textScale;
                 final chartSectionHeight = _isCalendarMode
-                    ? (26.0 * textScale + calendarGridHeight + 60.0)
-                    : (144.0 + 6.0 + 20.0 * textScale + 46.0);
-                final pageViewHeight = baseHeaderAndStats + chartSectionHeight;
+                    ? (76.0 + 36.0 * textScale + calendarGridHeight)
+                    : (218.0 + 36.0 * textScale);
+                final pageViewHeight =
+                    baseHeaderAndStats + chartSectionHeight + 12.0;
 
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
@@ -822,7 +823,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(
@@ -875,7 +876,7 @@ class _MyRunScreenState extends State<MyRunScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             if (dateGroups.isEmpty)
               Container(
                 padding: const EdgeInsets.all(24),
