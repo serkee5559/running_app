@@ -6,6 +6,7 @@ import '../services/firebase_run_service.dart';
 import '../services/health_sync_service.dart';
 import '../services/kakao_auth_service.dart';
 import 'my_run_screen.dart';
+import 'policy_detail_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -444,6 +445,103 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onTap: () => _toggleProvider('android'),
                     ),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // 약관 및 정책 섹션
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '약관 및 정책',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF222222),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFF0F9FD),
+                      child: Icon(
+                        Icons.privacy_tip_outlined,
+                        color: _tealPrimary,
+                        size: 20,
+                      ),
+                    ),
+                    title: const Text(
+                      '개인정보처리방침',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      '시행일자: 2026년 12월 9일',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF8A94A0),
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PolicyDetailScreen(
+                            title: '개인정보처리방침',
+                            content: PolicyTexts.privacyPolicy,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, color: Color(0xFFF1F3F6)),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFF0F9FD),
+                      child: Icon(
+                        Icons.location_on_outlined,
+                        color: _tealPrimary,
+                        size: 20,
+                      ),
+                    ),
+                    title: const Text(
+                      '위치정보 이용약관 및 수집·이용 동의',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      '시행일자: 2026년 12월 7일',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF8A94A0),
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PolicyDetailScreen(
+                            title: '위치정보 이용약관 및 수집·이용 동의',
+                            content: PolicyTexts.locationTerms,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
