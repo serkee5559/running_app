@@ -254,325 +254,19 @@ class _RacesScreenState extends State<RacesScreen> {
       metadata: {'title': race.title},
     );
     final (avg, count) = _effectiveRating(race);
-    double selectedRating = _userRatings[race.id] ?? 5.0;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: FColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _RaceDetailScreen(
+          race: race,
+          avgRating: avg,
+          reviewCount: count,
+          initialUserRating: _userRatings[race.id] ?? 5.0,
+          isFavorite: _favoriteIds.contains(race.id),
+          onToggleFavorite: () => _toggleFavorite(race.id),
+          onSaveRating: (rating) => _saveUserRating(race.id, rating),
+          onOpenWebsite: () => _openOfficialWebsite(race),
+        ),
       ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final hasUrl = race.url.trim().isNotEmpty;
-            return SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: FColors.surfaceTint,
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events_rounded,
-                            color: FColors.primary,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                race.title,
-                                style: const TextStyle(
-                                  fontSize: 18.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: FColors.textPrimary,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${race.isOverseas ? '해외 대회' : '국내 대회'} · ${race.region}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: FColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        FBadgePill(
-                          label: avg != null
-                              ? '★ ${avg.toStringAsFixed(1)} ($count)'
-                              : '평점 없음',
-                          backgroundColor: FColors.surfaceTint,
-                          textColor: FColors.primary,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: FColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  '대회 일정',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: FColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  race.dateText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: FColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: FColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  race.isOverseas ? '개최 국가' : '개최 지역',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: FColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  race.region,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: FColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: FColors.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '참가 종목',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: FColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            race.distances,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: FColors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (race.description.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(13),
-                        decoration: BoxDecoration(
-                          color: FColors.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          race.description,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            height: 1.5,
-                            color: FColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 48,
-                      child: TextButton.icon(
-                        onPressed: () => _openOfficialWebsite(race),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: Text(
-                          hasUrl
-                              ? (race.isOverseas
-                                  ? '마라톤GO 상세 보기'
-                                  : '공식 홈페이지 바로가기')
-                              : '공식 홈페이지 바로가기 (주소 미수집)',
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        style: TextButton.styleFrom(
-                          backgroundColor: hasUrl
-                              ? FColors.surfaceTint
-                              : FColors.surfaceSubtle,
-                          foregroundColor:
-                              hasUrl ? FColors.primary : FColors.textMuted,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                      decoration: BoxDecoration(
-                        color: FColors.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                '내 평점 남기기',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: FColors.textPrimary,
-                                ),
-                              ),
-                              FBadgePill(
-                                label: '${selectedRating.toStringAsFixed(1)}점',
-                                backgroundColor: FColors.surfaceTint,
-                                textColor: FColors.primary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: List.generate(5, (i) {
-                              final starVal = (i + 1).toDouble();
-                              final active = starVal <= selectedRating;
-                              return IconButton(
-                                onPressed: () {
-                                  setModalState(() => selectedRating = starVal);
-                                },
-                                icon: Icon(
-                                  active
-                                      ? Icons.star_rounded
-                                      : Icons.star_border_rounded,
-                                  color: active
-                                      ? const Color(0xFFF59E0B)
-                                      : FColors.textMuted,
-                                  size: 34,
-                                ),
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          _saveUserRating(race.id, selectedRating);
-                          Navigator.pop(ctx);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: FColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text(
-                          '평점 저장',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 
@@ -895,6 +589,403 @@ class _RacesScreenState extends State<RacesScreen> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _RaceDetailScreen extends StatefulWidget {
+  final Race race;
+  final double? avgRating;
+  final int reviewCount;
+  final double initialUserRating;
+  final bool isFavorite;
+  final Future<void> Function() onToggleFavorite;
+  final Future<void> Function(double rating) onSaveRating;
+  final Future<void> Function() onOpenWebsite;
+
+  const _RaceDetailScreen({
+    required this.race,
+    required this.avgRating,
+    required this.reviewCount,
+    required this.initialUserRating,
+    required this.isFavorite,
+    required this.onToggleFavorite,
+    required this.onSaveRating,
+    required this.onOpenWebsite,
+  });
+
+  @override
+  State<_RaceDetailScreen> createState() => _RaceDetailScreenState();
+}
+
+class _RaceDetailScreenState extends State<_RaceDetailScreen> {
+  late double _selectedRating;
+  late bool _isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRating = widget.initialUserRating;
+    _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final race = widget.race;
+    final hasUrl = race.url.trim().isNotEmpty;
+
+    return Scaffold(
+      backgroundColor: FColors.canvas,
+      appBar: AppBar(
+        backgroundColor: FColors.canvas,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          '대회 상세',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+            color: FColors.textPrimary,
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () async {
+              setState(() => _isFavorite = !_isFavorite);
+              await widget.onToggleFavorite();
+            },
+            icon: Icon(
+              Icons.star_rounded,
+              color: _isFavorite
+                  ? const Color(0xFFF59E0B)
+                  : FColors.textMuted,
+              size: 26,
+            ),
+            tooltip: '관심 대회',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FCardBox(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: FColors.surfaceTint,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.emoji_events_rounded,
+                            color: FColors.primary,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                race.title,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: FColors.textPrimary,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${race.isOverseas ? '해외 대회' : '국내 대회'} · ${race.region}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: FColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FBadgePill(
+                          label: widget.avgRating != null
+                              ? '★ ${widget.avgRating!.toStringAsFixed(1)} (${widget.reviewCount})'
+                              : '평점 없음',
+                          backgroundColor: FColors.surfaceTint,
+                          textColor: FColors.primary,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: FColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '대회 일정',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: FColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  race.dateText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: FColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: FColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  race.isOverseas ? '개최 국가' : '개최 지역',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: FColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  race.region,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: FColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: FColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '참가 종목',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: FColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            race.distances,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: FColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: TextButton.icon(
+                        onPressed: widget.onOpenWebsite,
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: Text(
+                          hasUrl
+                              ? (race.isOverseas
+                                  ? '마라톤GO 상세 보기'
+                                  : '공식 홈페이지 바로가기')
+                              : '공식 홈페이지 바로가기 (주소 미수집)',
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: hasUrl
+                              ? FColors.surfaceTint
+                              : FColors.surfaceSubtle,
+                          foregroundColor:
+                              hasUrl ? FColors.primary : FColors.textMuted,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (race.description.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                FCardBox(
+                  padding: const EdgeInsets.all(18),
+                  borderRadius: 20,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const FSectionHeader(title: '대회 소개'),
+                      const SizedBox(height: 10),
+                      Text(
+                        race.description,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.6,
+                          color: FColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              FCardBox(
+                padding: const EdgeInsets.all(18),
+                borderRadius: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FSectionHeader(
+                      title: '내 평점 남기기',
+                      trailing: FBadgePill(
+                        label: '${_selectedRating.toStringAsFixed(1)}점',
+                        backgroundColor: FColors.surfaceTint,
+                        textColor: FColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: FColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: List.generate(5, (i) {
+                          final starVal = (i + 1).toDouble();
+                          final active = starVal <= _selectedRating;
+                          return IconButton(
+                            onPressed: () {
+                              setState(() => _selectedRating = starVal);
+                            },
+                            icon: Icon(
+                              active
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: active
+                                  ? const Color(0xFFF59E0B)
+                                  : FColors.textMuted,
+                              size: 34,
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await widget.onSaveRating(_selectedRating);
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('평점이 저장되었습니다.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: FColors.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          '평점 저장',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
