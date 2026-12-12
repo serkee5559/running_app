@@ -172,259 +172,401 @@ class _MyRunScreenState extends State<MyRunScreen> {
     final minCtrl = TextEditingController(text: '50');
     final secCtrl = TextEditingController(text: '00');
     String selectedSource = '직접 입력';
+    DateTime selectedDate = DateTime.now();
+
+    String formatDateBtn(DateTime dt) {
+      const weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+      final wd = weekdays[dt.weekday - 1];
+      return '${dt.year}.${dt.month.toString().padLeft(2, '0')}.${dt.day.toString().padLeft(2, '0')} ($wd)';
+    }
+
+    String computePreviewPace() {
+      final dist = double.tryParse(distCtrl.text.trim()) ?? 0;
+      final mins = int.tryParse(minCtrl.text.trim()) ?? 0;
+      final secs = int.tryParse(secCtrl.text.trim()) ?? 0;
+      final totalSec = mins * 60 + secs;
+      if (dist <= 0 || totalSec <= 0) return "--'--\"";
+      final secPerKm = (totalSec / dist).round();
+      final m = secPerKm ~/ 60;
+      final s = secPerKm % 60;
+      return "${m.toString().padLeft(2, '0')}'${s.toString().padLeft(2, '0')}\"";
+    }
+
+    InputDecoration flatInputDecoration(String hint) {
+      return InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: FColors.textMuted, fontSize: 14),
+        filled: true,
+        fillColor: FColors.surfaceSubtle,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: FColors.border, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: FColors.border, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: FColors.primary, width: 1.5),
+        ),
+      );
+    }
+
+    const sources = [
+      (value: '직접 입력', label: '직접 입력'),
+      (value: 'Apple Health', label: 'Apple 건강'),
+      (value: 'Health Connect', label: '헬스 커넥트'),
+    ];
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                MediaQuery.of(ctx).viewInsets.bottom + 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    '러닝 기록 추가',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+            final distValid = (double.tryParse(distCtrl.text.trim()) ?? 0) > 0;
+            final timeValid = ((int.tryParse(minCtrl.text.trim()) ?? 0) * 60 +
+                    (int.tryParse(secCtrl.text.trim()) ?? 0)) >
+                0;
+            final canSubmit = distValid && timeValid;
+
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  20,
+                  MediaQuery.of(ctx).viewInsets.bottom + 20,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDADFE5),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: titleCtrl,
-                    decoration: const InputDecoration(
-                      labelText: '운동 이름',
-                      border: OutlineInputBorder(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          '러닝 기록 추가',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: FColors.textPrimary,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        FBadgePill(
+                          label: '예상 페이스 ${computePreviewPace()}',
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: distCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          decoration: const InputDecoration(
-                            labelText: '거리 (km)',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      '운동 날짜',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: FColors.textSecondary,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: minCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: '분',
-                            border: OutlineInputBorder(),
-                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: selectedDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) {
+                          final now = DateTime.now();
+                          setModalState(() {
+                            selectedDate = DateTime(
+                              picked.year,
+                              picked.month,
+                              picked.day,
+                              now.hour,
+                              now.minute,
+                            );
+                          });
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: secCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: '초',
-                            border: OutlineInputBorder(),
-                          ),
+                        decoration: BoxDecoration(
+                          color: FColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: FColors.border, width: 1),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () {
-                      const sources = [
-                        (value: '직접 입력', label: '직접 입력'),
-                        (value: 'Apple Health', label: 'Apple 건강'),
-                        (value: 'Health Connect', label: 'Android 헬스 커넥트'),
-                      ];
-                      showModalBottomSheet<void>(
-                        context: ctx,
-                        backgroundColor: Colors.white,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(22),
-                          ),
-                        ),
-                        builder: (sheetCtx) {
-                          return SafeArea(
-                            top: false,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Center(
-                                    child: Container(
-                                      width: 40,
-                                      height: 4,
-                                      margin: const EdgeInsets.only(bottom: 14),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDADFE5),
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    ),
-                                  ),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 6),
-                                    child: Text(
-                                      '출처 선택',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF14161F),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ...sources.map((s) {
-                                    final isSelected = s.value == selectedSource;
-                                    return Material(
-                                      color: isSelected
-                                          ? const Color(0xFFF0F9FD)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(12),
-                                        onTap: () {
-                                          Navigator.pop(sheetCtx);
-                                          setModalState(() => selectedSource = s.value);
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 13,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  s.label,
-                                                  style: TextStyle(
-                                                    fontSize: 15.5,
-                                                    fontWeight: isSelected
-                                                        ? FontWeight.w800
-                                                        : FontWeight.w600,
-                                                    color: isSelected
-                                                        ? _tealPrimary
-                                                        : const Color(0xFF14161F),
-                                                  ),
-                                                ),
-                                              ),
-                                              if (isSelected)
-                                                const Icon(
-                                                  Icons.check_rounded,
-                                                  color: _tealPrimary,
-                                                  size: 20,
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                ],
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              formatDateBtn(selectedDate),
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: FColors.textPrimary,
                               ),
                             ),
-                          );
-                        },
-                      );
-                    },
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: '출처',
-                        border: OutlineInputBorder(),
-                        suffixIcon: Icon(
-                          Icons.expand_more_rounded,
-                          color: _tealPrimary,
+                            const Icon(
+                              Icons.calendar_today_rounded,
+                              size: 17,
+                              color: FColors.primary,
+                            ),
+                          ],
                         ),
                       ),
-                      child: Text(
-                        selectedSource == 'Apple Health'
-                            ? 'Apple 건강'
-                            : selectedSource == 'Health Connect'
-                                ? 'Android 헬스 커넥트'
-                                : '직접 입력',
-                        style: const TextStyle(fontSize: 15),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      '운동 이름',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: FColors.textSecondary,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final dist = double.tryParse(distCtrl.text.trim()) ?? 0;
-                        final mins = int.tryParse(minCtrl.text.trim()) ?? 0;
-                        final secs = int.tryParse(secCtrl.text.trim()) ?? 0;
-                        final totalSec = mins * 60 + secs;
-                        if (dist <= 0 || totalSec <= 0) return;
-
-                        final now = DateTime.now();
-                        final record = RunRecord(
-                          id: now.millisecondsSinceEpoch.toString(),
-                          dateLabel: '${now.month}월 ${now.day}일',
-                          title: titleCtrl.text.trim().isEmpty
-                              ? '러닝'
-                              : titleCtrl.text.trim(),
-                          distanceKm: dist,
-                          durationSeconds: totalSec,
-                          source: selectedSource,
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: flatInputDecoration('예: 아침 조깅'),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '거리 (km)',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: FColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: distCtrl,
+                                onChanged: (_) => setModalState(() {}),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                decoration: flatInputDecoration('10.0'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '분',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: FColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: minCtrl,
+                                onChanged: (_) => setModalState(() {}),
+                                keyboardType: TextInputType.number,
+                                decoration: flatInputDecoration('50'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '초',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: FColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: secCtrl,
+                                onChanged: (_) => setModalState(() {}),
+                                keyboardType: TextInputType.number,
+                                decoration: flatInputDecoration('00'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      '기록 출처',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: FColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: sources.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final s = entry.value;
+                        final isSelected = s.value == selectedSource;
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: idx < sources.length - 1 ? 6 : 0,
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () =>
+                                  setModalState(() => selectedSource = s.value),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? FColors.surfaceTint
+                                      : FColors.surfaceSubtle,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? FColors.primary
+                                        : FColors.border,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  s.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? FColors.primary
+                                        : FColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         );
-                        setState(() {
-                          _records.insert(0, record);
-                        });
-                        _saveRecords();
-                        if (_profile != null) {
-                          _firebaseRuns.saveRun(_profile!.userId, record);
-                          FirebaseUserService.logAppUsage(
-                            type: 'run_add',
-                            target: record.id,
-                            counterField: 'runAddCount',
-                            metadata: {
-                              'distanceKm': record.distanceKm,
-                              'durationSeconds': record.durationSeconds,
-                              'source': record.source,
-                            },
-                          );
-                        }
-                        Navigator.pop(ctx);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _tealPrimary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: !canSubmit
+                            ? null
+                            : () {
+                                final dist =
+                                    double.tryParse(distCtrl.text.trim()) ?? 0;
+                                final mins =
+                                    int.tryParse(minCtrl.text.trim()) ?? 0;
+                                final secs =
+                                    int.tryParse(secCtrl.text.trim()) ?? 0;
+                                final totalSec = mins * 60 + secs;
+                                if (dist <= 0 || totalSec <= 0) return;
+
+                                final record = RunRecord(
+                                  id: selectedDate.millisecondsSinceEpoch
+                                      .toString(),
+                                  dateLabel:
+                                      '${selectedDate.month}월 ${selectedDate.day}일',
+                                  title: titleCtrl.text.trim().isEmpty
+                                      ? '러닝'
+                                      : titleCtrl.text.trim(),
+                                  distanceKm: dist,
+                                  durationSeconds: totalSec,
+                                  source: selectedSource,
+                                );
+                                setState(() {
+                                  _records.insert(0, record);
+                                  _selectedMonth = DateTime(
+                                    selectedDate.year,
+                                    selectedDate.month,
+                                  );
+                                });
+                                _saveRecords();
+                                if (_profile != null) {
+                                  _firebaseRuns.saveRun(
+                                      _profile!.userId, record);
+                                  FirebaseUserService.logAppUsage(
+                                    type: 'run_add',
+                                    target: record.id,
+                                    counterField: 'runAddCount',
+                                    metadata: {
+                                      'distanceKm': record.distanceKm,
+                                      'durationSeconds': record.durationSeconds,
+                                      'source': record.source,
+                                    },
+                                  );
+                                }
+                                Navigator.pop(ctx);
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: FColors.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: FColors.surfaceSubtle,
+                          disabledForegroundColor: FColors.textMuted,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        '기록 저장',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                        child: const Text(
+                          '기록 저장',
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
