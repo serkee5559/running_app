@@ -71,6 +71,10 @@ class _MainShellState extends State<MainShell> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
+    if (_currentIndex != 3) {
+      _setChromeCompact(false);
+      return false;
+    }
     if (notification.metrics.axis != Axis.vertical) return false;
     if (notification.metrics.maxScrollExtent <= 0) return false;
 
