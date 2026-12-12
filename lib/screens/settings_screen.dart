@@ -487,7 +487,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     subtitle: const Text(
-                      '시행일자: 2026년 12월 9일',
+                      '시행일자: 2026년 12월 12일',
                       style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
                     ),
                     trailing: const Icon(
@@ -524,7 +524,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     subtitle: const Text(
-                      '시행일자: 2026년 12월 7일',
+                      '시행일자: 2026년 12월 12일',
                       style: TextStyle(fontSize: 12, color: Color(0xFF777777)),
                     ),
                     trailing: const Icon(
