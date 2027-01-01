@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T09:21:38.519568+09:00",
-  "count": 319,
+  "updatedAt": "2027-01-01T09:00:55.926904+09:00",
+  "count": 344,
   "races": [
     {
       "id": "m1_c26f76c8",
@@ -13,6 +13,18 @@
       "reviewCount": 0,
       "description": "1월 10일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_a943e3c1",
+      "title": "2027 전마협 새해 동계 마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "하프, 10km, 5km",
+      "region": "충남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 충남 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af"
     },
     {
       "id": "fv27_m_0110",
@@ -39,6 +51,18 @@
       "url": "http://jcaaf.com/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m1_0a23f2ff",
+      "title": "제20회 제천의림지삼한초록길 알몸마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "7km",
+      "region": "충북",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 충북 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://jcaaf.com/"
+    },
+    {
       "id": "m1_b50ec223",
       "title": "제21회 여수해양마라톤",
       "month": 1,
@@ -49,6 +73,30 @@
       "reviewCount": 0,
       "description": "1월 10일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://ysmarathon.co.kr/info/summary?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_32f99e4f",
+      "title": "제21회 여수해양마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 10일",
+      "distances": "풀, 하프, 10km, 5km",
+      "region": "전남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 10일 전남 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://ysmarathon.co.kr/info/summary"
+    },
+    {
+      "id": "m1_8cc6fd18",
+      "title": "2027 전마협 새해맞이 무료초청",
+      "month": 1,
+      "dateText": "1월 16일",
+      "distances": "10k, 10km, 5km",
+      "region": "충남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 16일 충남 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://mara1080.com/event/a78b48b3-2703-4fda-bdc7-5598f5154fc5"
     },
     {
       "id": "m1_bec17d2d",
@@ -87,6 +135,18 @@
       "url": "http://www.xn--zl2bt5ndwfh3g20k.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m1_8c8a89fc",
+      "title": "2027 제11회 새해일출런 NEW",
+      "month": 1,
+      "dateText": "1월 1일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 1일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.xn--zl2bt5ndwfh3g20k.kr/"
+    },
+    {
       "id": "jan_1",
       "title": "새해일출런",
       "month": 1,
@@ -123,6 +183,18 @@
       "url": ""
     },
     {
+      "id": "m1_f072fc9f",
+      "title": "2027 JEJU 4FULL NEW",
+      "month": 1,
+      "dateText": "1월 22일",
+      "distances": "풀",
+      "region": "제주",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 22일 제주 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://mara1080.com/event/f3c362bc-532f-4f3c-bc21-76d3023bfb3a"
+    },
+    {
       "id": "fv27_m_0122",
       "title": "전마협 제주 4Full 마라톤",
       "month": 1,
@@ -147,6 +219,18 @@
       "url": "http://polarbearrun.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m1_45f4d31d",
+      "title": "2027 북극곰 마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 23일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 23일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://polarbearrun.kr/"
+    },
+    {
       "id": "m1_416d8d58",
       "title": "스노우 트레일 런 태백 2027",
       "month": 1,
@@ -157,6 +241,18 @@
       "reviewCount": 0,
       "description": "1월 24일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://snowtrail.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_a2f80a49",
+      "title": "스노우 트레일 런 태백 2027 NEW",
+      "month": 1,
+      "dateText": "1월 24일",
+      "distances": "30km, 17km",
+      "region": "강원",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 24일 강원 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://snowtrail.kr"
     },
     {
       "id": "fv27_m_0124",
@@ -183,6 +279,18 @@
       "url": ""
     },
     {
+      "id": "m1_f6a396dd",
+      "title": "2027 반반 강진 러닝페스타 NEW",
+      "month": 1,
+      "dateText": "1월 2일",
+      "distances": "10km, 5km",
+      "region": "전남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 2일 전남 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://2027banbanrun.gangjinsports.co.kr/"
+    },
+    {
       "id": "m1_1394afd7",
       "title": "2027 동계훈련마라톤대회",
       "month": 1,
@@ -195,6 +303,30 @@
       "url": "http://kihogprun.co.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m1_80675ed3",
+      "title": "2027 동계훈련마라톤대회 NEW",
+      "month": 1,
+      "dateText": "1월 30일",
+      "distances": "32km, 하프, 10km",
+      "region": "경기",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 30일 경기 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://kihogprun.co.kr/"
+    },
+    {
+      "id": "m1_01f7a5de",
+      "title": "2027 똥바람 알통구보대회 NEW",
+      "month": 1,
+      "dateText": "1월 30일",
+      "distances": "6.32km",
+      "region": "강원",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 30일 강원 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://winterrun.co.kr/"
+    },
+    {
       "id": "m1_ce577c66",
       "title": "대관령시리즈 겨울편 트레일런&트레킹",
       "month": 1,
@@ -205,6 +337,18 @@
       "reviewCount": 0,
       "description": "1월 30일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://daegwallyeongrun.com/ko?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_cb868252",
+      "title": "대관령시리즈 겨울편 트레일런&트레킹 NEW",
+      "month": 1,
+      "dateText": "1월 30일",
+      "distances": "11km, 5km, 1.2km, 600m",
+      "region": "강원",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 30일 강원 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://daegwallyeongrun.com/ko/races/go-winter"
     },
     {
       "id": "fv27_t_0130",
@@ -229,6 +373,18 @@
       "reviewCount": 0,
       "description": "1월 31일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_eaa3674a",
+      "title": "2027 평창 대관령 알몸마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 31일",
+      "distances": "10km, 5km",
+      "region": "강원",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 31일 강원 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8"
     },
     {
       "id": "fv27_m_0131",
@@ -267,6 +423,30 @@
       "url": "http://r.dgrunner.co.kr/?utm_source=marathongo&utm_medium=referral"
     },
     {
+      "id": "m1_a617fc85",
+      "title": "제19회 전국새해알몸마라톤 NEW",
+      "month": 1,
+      "dateText": "1월 3일",
+      "distances": "10km, 5km",
+      "region": "대구",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 3일 대구 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://r.dgrunner.co.kr/"
+    },
+    {
+      "id": "m1_ec848336",
+      "title": "2027 네버스탑",
+      "month": 1,
+      "dateText": "1월 4일",
+      "distances": "1500K",
+      "region": "전국",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 4일 전국 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://comport.kr/sub/NEVERSTOP/index.html"
+    },
+    {
       "id": "m1_211758b6",
       "title": "2027 네버스탑 1500K 돌파 팀 마라톤",
       "month": 1,
@@ -301,6 +481,18 @@
       "reviewCount": 0,
       "description": "1월 9일 기타 지역에서 열리는 러닝 대회입니다.",
       "url": "http://www.mtrailrun.kr/?utm_source=marathongo&utm_medium=referral"
+    },
+    {
+      "id": "m1_23fc70c6",
+      "title": "2027 서울 불암산트레일 NEW",
+      "month": 1,
+      "dateText": "1월 9일",
+      "distances": "12km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "1월 9일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.mtrailrun.kr/"
     },
     {
       "id": "jan_2",
@@ -528,7 +720,7 @@
       "rating": null,
       "reviewCount": 0,
       "description": "국채보상공원 및 대구 시내 일원에서 열리는 국내 대표 세계육상연맹 골드라벨 대회입니다.",
-      "url": "https://daegumarathon.daegu.go.kr/"
+      "url": "https://daegumarathon.daegu.go.kr/kor/index.do"
     },
     {
       "id": "feb_5",
@@ -651,6 +843,18 @@
       "url": ""
     },
     {
+      "id": "m3_efdf9a94",
+      "title": "여의도 벚꽃 마라톤",
+      "month": 3,
+      "dateText": "3월 20일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "3월 20일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://xn--js0bk9fwvdgzcd5e88r2kcx06a.kr/"
+    },
+    {
       "id": "fv27_t_0320a",
       "title": "남해트레일레이스 Spring",
       "month": 3,
@@ -699,6 +903,18 @@
       "url": ""
     },
     {
+      "id": "m3_81ce4051",
+      "title": "서울마라톤",
+      "month": 3,
+      "dateText": "3월 21일",
+      "distances": "풀, 10km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "3월 21일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://seoul-marathon.com"
+    },
+    {
       "id": "mar_1",
       "title": "서울마라톤 (동아마라톤)",
       "month": 3,
@@ -733,6 +949,18 @@
       "reviewCount": 0,
       "description": "송도 국제도시의 넓은 도로와 해안 풍경을 즐길 수 있는 코스입니다.",
       "url": ""
+    },
+    {
+      "id": "m3_6e565f90",
+      "title": "태화강 국제 마라톤",
+      "month": 3,
+      "dateText": "3월 27일",
+      "distances": "풀, 하프, 10km, 5km",
+      "region": "울산",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "3월 27일 울산 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.ulsanmaeilmara.com"
     },
     {
       "id": "fv27_t_0327a",
@@ -783,6 +1011,18 @@
       "url": ""
     },
     {
+      "id": "m3_fb26f219",
+      "title": "구미 박정희 마라톤",
+      "month": 3,
+      "dateText": "3월 7일",
+      "distances": "풀, 하프, 10km, 5km",
+      "region": "경북",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "3월 7일 경북 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://gumipchmarathon.kr/"
+    },
+    {
       "id": "fv27_m_0307a",
       "title": "무주반딧불 하프마라톤 봄",
       "month": 3,
@@ -819,6 +1059,18 @@
       "url": ""
     },
     {
+      "id": "fv27_m_0410b",
+      "title": "양천마라톤",
+      "month": 4,
+      "dateText": "4월 10일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "2027년 4월 10일(토) 서울 양천에서 열리는 마라톤 예상 일정입니다. (피니셔빌리지 2027 일정)",
+      "url": "http://ycrun.com/"
+    },
+    {
       "id": "fv27_t_0410",
       "title": "김제트레일레이스",
       "month": 4,
@@ -843,18 +1095,6 @@
       "url": ""
     },
     {
-      "id": "fv27_m_0410b",
-      "title": "양천 마라톤",
-      "month": 4,
-      "dateText": "4월 10일(토)",
-      "distances": "미정",
-      "region": "서울",
-      "rating": null,
-      "reviewCount": 0,
-      "description": "2027년 4월 10일(토) 서울 양천에서 열리는 마라톤 예상 일정입니다. (피니셔빌리지 2027 일정)",
-      "url": ""
-    },
-    {
       "id": "fv27_m_0410c",
       "title": "행복한가게 마라톤",
       "month": 4,
@@ -865,6 +1105,30 @@
       "reviewCount": 0,
       "description": "2027년 4월 10일(토) 열리는 마라톤 예상 일정입니다. (피니셔빌리지 2027 일정)",
       "url": ""
+    },
+    {
+      "id": "m4_950a88a7",
+      "title": "안양천 벚꽃 마라톤",
+      "month": 4,
+      "dateText": "4월 11일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "4월 11일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://flowerrun.kr/"
+    },
+    {
+      "id": "m4_bb872dc4",
+      "title": "영남일보 국제",
+      "month": 4,
+      "dateText": "4월 11일",
+      "distances": "하프, 10km, 5km",
+      "region": "대구",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "4월 11일 대구 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://ynmarathon.kr/home/main.ubs"
     },
     {
       "id": "fv27_m_0411",
@@ -999,6 +1263,18 @@
       "url": ""
     },
     {
+      "id": "m4_6afd78c9",
+      "title": "영암벚꽃마라톤",
+      "month": 4,
+      "dateText": "4월 3일",
+      "distances": "10km, 5km",
+      "region": "전남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "4월 3일 전남 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://yeongamrun.kr/"
+    },
+    {
       "id": "apr_gyeongju",
       "title": "경주 벚꽃마라톤",
       "month": 4,
@@ -1035,6 +1311,18 @@
       "url": ""
     },
     {
+      "id": "m4_7cb3ee82",
+      "title": "국립창원대 MBC경남 벚꽃마라톤",
+      "month": 4,
+      "dateText": "4월 4일",
+      "distances": "10km, 5km",
+      "region": "경남",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "4월 4일 경남 지역에서 열리는 러닝 대회입니다.",
+      "url": "https://run.cwnu.ac.kr/site/cwnurun"
+    },
+    {
       "id": "fv27_m_0404a",
       "title": "군산새만금마라톤",
       "month": 4,
@@ -1045,6 +1333,18 @@
       "reviewCount": 0,
       "description": "2027년 4월 4일 전북 군산에서 열리는 마라톤 예상 일정입니다. (피니셔빌리지 2027 일정)",
       "url": ""
+    },
+    {
+      "id": "m4_34435ff3",
+      "title": "서울봄꽃레이스",
+      "month": 4,
+      "dateText": "4월 4일",
+      "distances": "하프, 10km, 5km",
+      "region": "서울",
+      "rating": null,
+      "reviewCount": 0,
+      "description": "4월 4일 서울 지역에서 열리는 러닝 대회입니다.",
+      "url": "http://www.xn--js0b99nl8d01ed7b48jylb.kr/"
     },
     {
       "id": "fv27_m_0404b",
