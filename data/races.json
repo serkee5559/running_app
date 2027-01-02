@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T09:00:55.926904+09:00",
+  "updatedAt": "2027-01-02T09:30:54.208575+09:00",
   "count": 344,
   "races": [
     {
@@ -960,7 +960,7 @@
       "rating": null,
       "reviewCount": 0,
       "description": "3월 27일 울산 지역에서 열리는 러닝 대회입니다.",
-      "url": "http://www.ulsanmaeilmara.com"
+      "url": "https://marathon.iusm.co.kr/"
     },
     {
       "id": "fv27_t_0327a",
@@ -1068,7 +1068,7 @@
       "rating": null,
       "reviewCount": 0,
       "description": "2027년 4월 10일(토) 서울 양천에서 열리는 마라톤 예상 일정입니다. (피니셔빌리지 2027 일정)",
-      "url": "http://ycrun.com/"
+      "url": "https://ycrun.com/"
     },
     {
       "id": "fv27_t_0410",
